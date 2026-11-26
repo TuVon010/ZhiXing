@@ -5,6 +5,8 @@ data/
 logs/
 backups/
 .tmp/
+.venv/
+.cache/
 __pycache__/
 .pytest_cache/
 *.egg-info/
@@ -19,6 +21,8 @@ frontend/playwright-report/
 *.db-shm
 *.sqlite*
 artifacts/
+.DS_Store
+.joycode/
 
 # 本地资料（不公开）
 .local/
@@ -26,3 +30,7 @@ ZhiXing_Project_Design_and_OpenSource_Integration.md
 docs/JEV.md
 docs/VALIDATION.md
 docs/TESTING.md
+
+# Xcode and SwiftPM local outputs
+ios/.build/
+ios/**/xcuserdata/

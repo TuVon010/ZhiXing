@@ -2,6 +2,10 @@
 
 本地运行的个人邮件 Agent：将多个邮箱中的往来信息整理成可追溯的回答、待办、日程和回复草稿，经用户最终确认后发送，并提供执行 Trace 与费用记录。
 
+现已开始开发 iPhone 原生 App。首期支持免登录配置邮箱和自选模型、关键词检索、待办、日程及邮件跟进；同步服务可另行配对联调。
+
+[原生 iOS 开发指南](docs/IOS_DEVELOPMENT.md) · [手机交互原型](docs/design/ios-agenda-preview.html) · [系统架构图](docs/design/system-architecture.html) · [知行产品确认稿与开发进度](docs/releases/ios-sync-v1/PRODUCT_REVIEW_DRAFT.md)。
+
 适用于 Windows 单机、单用户，支持 QQ、163 和通用 IMAP/SMTP 邮箱。当前是可运行的 MVP；工程回归通过不等于真实邮箱权限、主模型质量或长期稳定性已经验收。
 
 > 邮件、凭证和索引保存在本机。**使用真实模型时，选中的邮件/附件文本、记忆及相关上下文会发送给你配置的模型服务。** 本地 RAG 不代表全链路离线。邮箱凭证使用 Windows 当前用户 DPAPI 加密。

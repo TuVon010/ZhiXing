@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>知行 · iPhone 与云同步原型</title>
+<style>
+:root{color-scheme:light;--ink:#17191d;--muted:#626875;--blue:#075ec4;--paper:#f2f2f7;--surface:#fff;--line:#e5e5ea;--orange:#a24b0a;--radius:16px}*{box-sizing:border-box}body{margin:0;background:#e7eaf0;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;background:none}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #73aaff;outline-offset:2px}button:disabled{cursor:default;opacity:.55}[hidden]{display:none!important}.preview{position:relative;width:min(100%,430px);margin:22px auto 8px;height:min(854px,calc(100dvh - 70px));min-height:480px;border:1px solid #d2d6e0;border-radius:36px;background:var(--paper);box-shadow:0 18px 60px #202e481c;overflow:hidden;display:flex;flex-direction:column}.statusbar{height:39px;display:flex;justify-content:space-between;align-items:center;padding:4px 27px 0;font-size:13px;font-weight:700;flex:none}.statusbar .icon{width:19px;height:19px}.mobile{display:none}.top{padding:0 18px 8px;flex:none}.toolbar{display:flex;justify-content:space-between;align-items:center;min-height:44px}.blue{color:var(--blue);padding:0 6px}.square{display:inline-grid;place-items:center;min-width:44px;padding:0;color:var(--blue);border-radius:12px}.icon{height:23px;width:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}.title-row{display:flex;align-items:end;justify-content:space-between;gap:12px}.title-row h1{font-size:34px;line-height:1.14;margin:0 0 4px;letter-spacing:-.03em}.subtitle{font-size:13px;color:var(--muted);margin:2px 0}.scroller{padding:0 18px 18px;overflow:auto;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:none}.scroller::-webkit-scrollbar{display:none}.section{margin:19px 0 7px;color:var(--muted);font-size:13px;font-weight:650}.group{background:var(--surface);border-radius:var(--radius);overflow:hidden}.group>.row+.row,.group>.task+.task{border-top:1px solid var(--line)}.row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 13px;min-height:58px}.row:hover,.task:hover{background:#fafaff}.row-body{flex:1;min-width:0;overflow-wrap:anywhere}.row-title{display:block;font-size:15px;font-weight:650}.row-sub{display:block;color:var(--muted);font-size:13px;margin-top:2px}.row-side{color:var(--muted);font-size:12px;flex:none}.chevron{width:14px;height:16px;color:#737987}.task{display:flex;align-items:stretch}.task .row{padding-left:0}.check{display:grid;place-items:center;color:var(--blue);width:46px;flex:none;padding:0}.check i{font-style:normal;width:21px;height:21px;border:1.5px solid #868da1;border-radius:50%;display:grid;place-items:center}.check[aria-pressed=true] i{background:var(--blue);border-color:var(--blue);color:white}.done .row-title{color:var(--muted);text-decoration:line-through}.seg{display:flex;background:#e3e3eb;border-radius:11px;padding:2px;margin:8px 0 3px}.seg button{flex:1;padding:3px 7px;border-radius:9px;font-size:14px}.seg button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #21283a22;font-weight:650}.tile{border-radius:10px;width:32px;height:32px;display:grid;place-items:center;background:#eaf2ff;color:var(--blue);flex:none}.tile .icon{height:18px;width:18px}.change .tile{background:#fff0d8;color:var(--orange)}.empty{padding:16px;color:var(--muted);font-size:14px;margin:0}.search{display:flex;align-items:center;gap:7px;border-radius:11px;background:#e5e5ed;color:var(--muted);padding:0 10px;margin:8px 0 2px}.search .icon{width:18px;height:18px}.search input{border:0;background:none;min-height:44px;width:100%;padding:0 3px;min-width:0}.search button{color:var(--muted);padding:0;min-width:28px}.sender{display:flex;align-items:center;justify-content:space-between;gap:6px}.mail .dot{width:7px;height:7px;border-radius:50%;background:var(--blue);visibility:hidden;flex:none}.mail.unread .dot{visibility:visible}.mail .row-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mail .subject{display:block;font-size:14px;margin-top:2px}.mail .row-side{font-weight:400}.mail{align-items:flex-start}.mail .dot{margin-top:7px}.calendar{border-radius:var(--radius);background:white;padding:7px 10px 10px;margin-top:8px}.month{display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:15px}.month .square{min-width:38px}.week,.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:1px}.week{font-size:12px;color:var(--muted);padding:4px 0}.day{padding:0;min-width:0;min-height:44px;font-size:15px;position:relative;margin:auto;width:min(100%,44px);border-radius:50%}.day::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:var(--blue);left:calc(50% - 2px);bottom:5px;visibility:hidden}.day.has::after{visibility:visible}.day[aria-pressed=true]{background:var(--blue);color:white;font-weight:650}.day[aria-pressed=true]::after{background:white}.day.is-today:not([aria-pressed=true]){font-weight:750;color:var(--blue)}.accent{height:30px;border-radius:4px;width:3px;background:var(--blue);flex:none}.accent.green{background:#258163}.tabs{border-top:1px solid var(--line);background:#fcfcff;display:flex;justify-content:space-around;padding:3px 12px 8px;flex:none}.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:600;color:var(--muted);min-height:47px}.tab[aria-current=page]{color:var(--blue)}.tab .icon{height:24px;width:24px}.homebar{height:14px;background:#fcfcff;display:grid;place-items:start center;flex:none}.homebar::after{content:"";width:115px;height:4px;border-radius:8px;background:#17191d}.caption{text-align:center;color:var(--muted);margin:0 12px 10px;font-size:12px}.toast{position:absolute;z-index:1;bottom:75px;left:18px;right:18px;min-height:43px;background:#222832;color:white;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:3px 11px;font-size:13px;gap:8px;box-shadow:0 4px 20px #151e3330}.toast button{color:#abd1ff;min-width:44px}.detail{padding-top:8px}.detail p{margin:10px 0}.detail h2{font-size:19px;margin:0}.detail-box{padding:13px}.meta{color:var(--muted);font-size:13px}.value{font-weight:700}.thin{border-top:1px solid var(--line);padding-top:10px}.full-action{text-align:center;color:var(--blue);font-weight:650}.tag{display:inline-block;padding:2px 8px;border-radius:20px;background:#e8effa;color:#225893;font-size:12px}.change-note{padding:12px 14px;background:#fff4df;border-radius:13px;color:#593418;font-size:14px;margin:10px 0}.detail blockquote{border-left:3px solid #a4b8d4;margin:9px 0;padding:3px 10px;color:var(--muted);font-size:14px}dialog{background:white;color:var(--ink);border:0;border-radius:22px;padding:0;width:min(390px,calc(100% - 24px));max-height:85dvh;overflow:auto;box-shadow:0 8px 40px #202a4540}dialog::backdrop{background:#1e27374f}.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);gap:6px}.sheet-head h2{font-size:16px;margin:0}.sheet-head .save{font-weight:700}.fields{padding:9px 18px 18px}.fields label{display:block;font-size:13px;color:var(--muted);margin-top:10px}.fields input{display:block;width:100%;min-height:44px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px;margin-top:3px;color:var(--ink)}.fields small{color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:520px){body{background:var(--paper)}.preview{border:0;border-radius:0;margin:0;width:100%;height:100dvh;min-height:0;box-shadow:none}.statusbar,.caption,.homebar{display:none}.toolbar{margin-top:env(safe-area-inset-top,0px)}.tabs{padding-bottom:max(5px,env(safe-area-inset-bottom));}.toast{bottom:calc(65px + env(safe-area-inset-bottom))}dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:19px 19px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+.feature-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 4px}.feature-head .section{margin:0}.info{margin:10px 4px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.picker{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}.picker label{display:flex;align-items:center;gap:6px;font-size:13px}.picker select,.inputbox{border:1px solid var(--line);border-radius:11px;background:#fff;min-height:44px;padding:0 9px;max-width:100%}.picker input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue)}.picker .choice{min-height:44px}.prompt-form .search{margin-top:9px}.prompt-form .search input{font-size:16px}.prompt-form .search button{flex:none;color:var(--blue);padding-left:6px}.inline-status{color:var(--muted);font-size:13px;margin:8px 3px}.field-note{margin:0;padding:4px 0;color:var(--muted);font-size:13px}.tabs .tab{min-width:0;padding-inline:0}.status-pill{flex:none;background:#e8f1ff;color:#075ec4;border-radius:12px;padding:3px 7px;font-size:11px;max-width:85px;text-align:center}.account-mark{background:#e5efff;color:var(--blue);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;flex:none;font-size:20px}.neutral{color:var(--muted)}.alert-row{color:var(--orange);font-weight:650}.plain .chevron{visibility:hidden;width:3px}.row-sub,.row-title{overflow-wrap:anywhere}
+
+.preview{--nav-bottom:14px;--nav-space:88px}
+.scroller{padding-bottom:var(--nav-space);scroll-padding-bottom:var(--nav-space)}
+.tabs{position:absolute;z-index:2;bottom:var(--nav-bottom);left:12px;right:12px;align-items:center;gap:3px;padding:4px;border:1px solid #fff;border-radius:30px;background:rgba(250,250,255,.88);box-shadow:0 5px 24px #25375428;-webkit-backdrop-filter:blur(19px) saturate(155%);backdrop-filter:blur(19px) saturate(155%)}
+.tabs .tab{border-radius:24px;padding:3px 0;min-height:46px}.tabs .tab[aria-current=page]{background:#0a63cc16;color:#075bbf}.tabs .icon{width:20px;height:20px}.homebar{background:transparent;height:0}.homebar::after{display:none}.toast{z-index:3;bottom:calc(var(--nav-bottom) + 61px)}
+@media(max-width:520px){.preview{--nav-bottom:calc(10px + env(safe-area-inset-bottom));--nav-space:calc(84px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-transparency:reduce){.tabs{background:#fafaff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+.home-quick{display:flex;align-items:center;gap:6px;text-align:left;border:1px solid #e0e4ee;border-radius:13px;background:#fff;padding:0 11px;width:100%;color:#3e4757}.home-quick .icon{height:18px;width:18px;color:var(--blue)}.home-topline{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0 7px}.home-topline .section{margin:0}.home-topline .blue{padding:0 4px;min-height:44px;font-size:13px}.home-topline+.group{margin-top:-3px}.priority-badge{display:inline-block;border-radius:7px;background:#e9e9f1;color:#4e5665;padding:2px 6px;font-size:11px;white-space:nowrap}.priority-badge.high{background:#fff0dc;color:#8e4004}.priority-badge.pending{background:#e7efff;color:#144b92}.meta-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:12px;color:var(--muted)}.mail-tools{justify-content:flex-start;gap:8px 10px}.mail-tools select{max-width:135px}.flag-actions{margin-top:7px}.flag-actions button+button{border-top:1px solid var(--line)}.wait-flow .detail-box h2{margin:0 0 6px;font-size:18px}.wait-flow .detail-box p{margin:4px 0}.wait-flow .replies-box blockquote{margin:7px 0;overflow-wrap:anywhere;border-left:2px solid #a4bfe5;padding-left:9px}.fields textarea{font:inherit;color:inherit;resize:vertical;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px}
+/* The review panel is outside the simulated app. */
+body{background:#e9edf5}.review-layout{display:grid;grid-template-columns:430px minmax(0,1fr);align-items:center;gap:clamp(28px,5vw,66px);width:min(900px,calc(100% - 48px));margin:22px auto 10px}.review-layout>.preview{width:100%;margin:0;height:min(854px,calc(100dvh - 65px))}.review{min-width:0}.review h2{margin:7px 0 10px;color:#192842;font-size:clamp(1.75rem,3.4vw,2.5rem);letter-spacing:-.045em;line-height:1.15}.review>p{margin:0;color:#4f5b73;font-size:.88rem;line-height:1.55}.review .review-label{color:#315f9a;font-size:.74rem;font-weight:740;letter-spacing:.07em}.review .review-note{font-size:.77rem;margin-top:12px}.review a{color:var(--blue);text-underline-offset:.17em}.desk{margin:17px 0 10px;background:#fbfcff;border:1px solid #d5ddeb;border-radius:19px;padding:15px;box-shadow:0 10px 35px #2a425011}.desk-head{display:flex;align-items:center;gap:9px}.desk-head>div{min-width:0}.desk-head h3{font-size:.92rem;margin:0}.desk-head p{font-size:.71rem;color:var(--muted);margin:1px 0 0}.desk-head .tile{width:35px;height:35px}.status-list{margin:10px 0 0}.status-list div{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.79rem}.status-list dt{color:var(--muted)}.status-list dd{margin:0;text-align:end;color:var(--ink);font-weight:650;min-width:0;overflow-wrap:anywhere}.desk button,.review-actions button{min-height:44px;border-radius:10px;font-size:.83rem;font-weight:680}.desk button{display:block;margin-top:5px;padding:0 4px;color:var(--blue)}.desk-note{min-height:2.6em;margin:3px 0 0;color:#505f75;font-size:.74rem}.review-actions{display:flex;gap:7px;flex-wrap:wrap}.review-actions button{padding:0 11px;background:#f7f9fe;border:1px solid #d4deef;color:#224d8e}.review-actions button:hover,.desk button:hover{background:#eaf2ff}.review a:focus-visible{outline:3px solid #73aaff;outline-offset:3px}
+.signed-out .toolbar,.signed-out .top{display:none}.signed-out .scroller{display:grid;grid-template-rows:auto;padding:0 0 env(safe-area-inset-bottom);scroll-padding-bottom:16px}.welcome{width:100%;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:30px;padding:clamp(30px,8vh,70px) 27px 26px;background:radial-gradient(ellipse at 84% 5%,#e0ebff 0,transparent 53%),linear-gradient(180deg,#f4f7ff 12%,var(--paper) 73%)}.welcome .eyeline{display:flex;align-items:center;gap:7px;margin:0;color:#224673;font-size:.88rem;font-weight:750;letter-spacing:.04em}.welcome .cloud-mark{width:58px;height:58px;display:grid;place-items:center;background:linear-gradient(155deg,#0874dd,#104dba);box-shadow:0 7px 22px #0c58c54d;border-radius:17px;color:#fff;margin-bottom:23px}.cloud-mark .icon{width:29px;height:29px}.welcome h1{font-size:clamp(2rem,7vw,2.55rem);line-height:1.1;letter-spacing:-.05em;margin:7px 0 13px}.welcome .welcome-lead{font-size:.94rem;color:#405371;margin:0;max-width:28ch}.welcome-list{padding:5px 14px;margin:25px 0 0;list-style:none;border-radius:17px;border:1px solid #e2e8f6;background:#ffffffc4}.welcome-list li{display:flex;align-items:center;gap:10px;padding:10px 0;color:#2b3851;font-size:.86rem}.welcome-list li+li{border-top:1px solid #e5eaf4}.welcome-list .icon{height:18px;width:18px;color:var(--blue);flex:none}.welcome-foot p{color:var(--muted);font-size:.75rem;margin:12px 0 0;text-align:center}.welcome-primary{display:block;width:100%;min-height:50px;padding:7px 12px;border-radius:14px;background:#095bc9;color:#fff;font-weight:740}.welcome-primary:hover{background:#084eab}.cloud-status{width:100%;text-align:left;border-radius:13px;background:#e8f0ff;border:1px solid #d9e5fb;display:flex;align-items:center;gap:8px;color:#214e90;padding:7px 10px;margin-bottom:8px}.cloud-status .icon{width:17px;height:17px;flex:none}.cloud-status span{font-size:.75rem;line-height:1.35}.cloud-status b{display:block;font-size:.81rem}.cloud-status .chevron{margin-left:auto}.cloud-card{margin-top:6px}.cloud-card .status-list{margin:0}.cloud-card .status-list div:last-child{border:0}.cloud-card .status-list dt{max-width:60%}.sync-tag{display:inline-flex;gap:5px;align-items:center;border-radius:100px;font-size:.71rem;padding:3px 8px;color:#13664b;background:#e9f6ef}.sync-tag .icon{width:13px;height:13px}.setting-tip{margin:9px 1px;color:var(--muted);font-size:.79rem}.server-fields{margin:12px 0 8px;border:1px solid var(--line);border-radius:11px;padding:0 10px 8px}.server-fields summary{display:flex;align-items:center;min-height:44px;color:var(--blue);font-size:.86rem;cursor:pointer}.server-fields summary::before{content:'›';margin-right:6px;font-size:1.05rem}.server-fields[open] summary::before{transform:rotate(90deg)}.server-fields h3{font-size:.84rem;margin:8px 0 0}.server-fields .server-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.account-error{font-size:.79rem;color:#97400b;margin:7px 0 0}
+@media(min-width:870px){dialog{position:fixed;inset:auto auto max(28px,calc((100dvh - 810px) / 2)) max(44px,calc((100% - 860px) / 2));margin:0;max-height:min(80dvh,680px)}}
+@media(max-width:869px){.review-layout{grid-template-columns:minmax(0,1fr);width:min(430px,calc(100% - 28px));gap:18px}.review{padding:0 4px 4px}.review h2 br{display:none}}
+@media(max-width:520px){body{background:var(--paper)}.review-layout{display:block;width:100%;margin:0}.review-layout>.preview{height:100dvh}.review{display:none}.welcome{padding-top:max(38px,calc(env(safe-area-inset-top) + 22px));padding-bottom:15px}}
+@media(max-height:630px){.welcome{gap:18px;padding-top:24px}.welcome .cloud-mark{margin-bottom:12px}.welcome-list{margin-top:15px}}
+.title-row h1{min-width:0;overflow-wrap:anywhere}.desk .status-list dt{flex:none;max-width:43%;overflow-wrap:anywhere}
+.welcome-secondary{display:block;width:100%;margin-top:5px;border-radius:14px;color:var(--blue);font-weight:650}.welcome-secondary:hover{background:#e8f0fd}.local-status{color:#34545c;background:#e8f1ef;border-color:#d6e7e4}
+.fields .share-choice{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;margin:0;padding:10px 12px;min-height:46px;font-size:.91rem;color:var(--ink)}
+.share-choice+.share-choice{border-top:1px solid var(--line)}
+.fields .share-choice input{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--blue)}
+.share-choice span{overflow-wrap:anywhere}.share-choice small{display:block;color:var(--muted);margin-top:2px}
+</style>
+</head><body>
+<div class="review-layout">
+<main class="preview signed-out" id="phone" aria-label="知行手机原型">
+  <div class="statusbar" aria-hidden="true"><span>9:41</span><span id="signals"></span></div>
+  <header class="top" id="top"></header>
+  <div class="scroller" id="view"></div>
+  <div class="toast" id="toast" hidden><span role="status" id="notice"></span><button id="undo" hidden>撤销</button></div>
+  <nav class="tabs" id="tabs" aria-label="主导航" hidden></nav><div class="homebar" aria-hidden="true"></div>
+</main>
+<aside class="review" aria-label="跨端同步演示">
+  <p class="review-label">知行 · iOS 交互原型</p>
+  <h2>本机就能用，<br>有需要再同步。</h2>
+  <p>左边可以直接使用，也可以登录示例账号。试试先在本机建一条待办，再登录看看：右侧只显示同一账号的云端资料。</p>
+  <section class="desk" aria-labelledby="desk-title">
+    <div class="desk-head"><span class="tile" id="desk-icon"></span><div><h3 id="desk-title">桌面工作台</h3><p>桌面已登录同一个示例账号</p></div></div>
+    <dl class="status-list" id="desk-snapshot" aria-live="polite"></dl>
+    <button type="button" id="desk-toggle" data-action="desktopToggle"></button>
+    <p class="desk-note" id="desk-note" role="status"></p>
+  </section>
+  <div class="review-actions"><button type="button" data-action="demoSetup">看邮箱设置</button><button type="button" data-action="demoReplace">模拟换一台 iPhone</button></div>
+  <p class="review-note">两端在同一页模拟同步。刷新后重置。<a href="system-architecture.html#target">看目标架构 ↗</a></p>
+</aside>
+</div>
+<p class="caption">知行 · iPhone 交互原型 · 本机使用与可选同步</p>
+<dialog id="sheet" aria-labelledby="sheet-title"><form id="editor"></form></dialog>
+<script>
+const shapes={mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',tasks:'<circle cx="5" cy="6" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M10 6h11M10 12h11M10 18h11"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',plus:'<path d="M12 5v14M5 12h14"/>',right:'<path d="m9 5 7 7-7 7"/>',left:'<path d="m15 5-7 7 7 7"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0v4l2 3H4l2-3zm4 11h4"/>',wifi:'<path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a5 5 0 0 1 6 0m-3 3h.01"/>',battery:'<rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 10v4M5 12h11"/>'};
+const icon=(name,cls='')=>`<svg aria-hidden="true" class="icon ${cls}" viewBox="0 0 24 24">${shapes[name]}</svg>`;
+const $=id=>document.getElementById(id);const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today='2026-11-24';
+let messages=[
+ {id:'move',from:'林然',time:'09:18',subject:'星桥评审改到今天 16:00',excerpt:'评审时间调整到今天 16:00，地点还是青竹会议室。',unread:true},
+ {id:'design',from:'陈予',time:'08:42',subject:'交互稿 v3 可以看了',excerpt:'请今天把对交互稿的修改意见发给我。',unread:true},
+ {id:'original',from:'林然',time:'昨天',subject:'星桥项目评审安排',excerpt:'评审安排在 11 月 24 日 14:00，青竹会议室，请提前准备材料。'},
+ {id:'weekly',from:'周宁',time:'昨天',subject:'周报模板与提交时间',excerpt:'请在周三 18:00 前提交本周进展。'}
+];
+let tasks=[{id:'deck',title:'整理评审材料',date:today,done:false,source:'original'},{id:'review',title:'给交互稿写反馈',date:today,done:false,source:'design'},{id:'weekly',title:'提交项目周报',date:'2026-11-25',done:false,source:'weekly'},{id:'brief',title:'读完项目简报',date:today,done:true}];
+let events=[{id:'review',title:'星桥项目评审',date:today,start:'14:00',end:'15:00',location:'青竹会议室',source:'original'},{id:'exercise',title:'下班后跑步',date:today,start:'19:00',end:'19:40',personal:true},{id:'weekly',title:'项目周会',date:'2026-11-27',start:'10:00',end:'10:30',location:'线上会议'}];
+Object.assign(shapes,{find:shapes.search,settings:'<circle cx="12" cy="12" r="3"/><path d="m8 3-1 3-3 1 1 3-2 2 2 2-1 3 3 1 1 3 4-1 4 1 1-3 3-1-1-3 2-2-2-2 1-3-3-1-1-3-4 1z"/>',person:'<circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/>',cloud:'<path d="M7 18h11a4 4 0 1 0-.5-8A6 6 0 0 0 6 10a4 4 0 0 0 1 8z"/>'});
+shapes.tasks='<path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>';
+const labels={tasks:'今天',mail:'邮件',calendar:'日历',find:'检索',settings:'设置'};
+const folders={inbox:'收件箱',archive:'归档箱',junk:'垃圾与过滤',trash:'回收站'};
+let accounts=[{id:'work',name:'工作邮箱',provider:'通用 IMAP',address:'work@example.com'},{id:'life',name:'个人邮箱',provider:'QQ 邮箱',address:'personal@example.com'}];
+for(const m of messages){m.account='work';m.folder='inbox'}
+messages.find(m=>m.id==='weekly').attachment='周报模板.pdf';
+messages.push(
+ {id:'tea',account:'work',folder:'archive',from:'吴悦',time:'昨天',subject:'星桥评审茶歇安排',excerpt:'请在评审休息时领取茶歇，会议时间以正式通知为准。'},
+ {id:'budget',account:'life',folder:'inbox',from:'钱桐',time:'周一',subject:'预算审批结果',excerpt:'已批准个人摄影活动预算 2,000 元；该审批与星桥项目无关。'},
+ {id:'promo',account:'work',folder:'junk',from:'活动简报',time:'周一',subject:'活动优惠通知',excerpt:'示例过滤邮件，可恢复到收件箱。'},
+ {id:'obsolete',account:'work',folder:'trash',from:'林然',time:'周一',subject:'旧版评审材料清单',excerpt:'示例回收站摘录，恢复只影响知行。'}
+);
+const exampleLogin='demo@example.com';
+const sharedMailHeaders=new Map();
+const deviceMail={local:{access:new Set(),headers:new Map()},cloud:{access:new Set(),headers:new Map()}};
+let phoneMailAccess,phoneMailHeaders;
+const timeFormat=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const now=()=>timeFormat.format(new Date());
+let mode='welcome',folder='inbox',syncStamp='',lastUpdate='',phoneNumber=1,reminders=true,noticeUnread=true,modelConfig=null;
+const isCloud=()=>mode==='cloud';
+const canUseDemoAI=()=>isCloud()||modelConfig?.verified===true;
+let mailFacts={
+ move:{received:'2026-11-24T09:18',thread:'star',category:'工作',priority:'high',summary:'星桥评审从 14:00 改到 16:00，地点不变。',reason:'后续正式通知改变了已有安排，待你确认。',agenda:true},
+ design:{received:'2026-11-24T08:42',thread:'design',category:'工作',priority:'normal',summary:'陈予希望今天收到交互稿 v3 的反馈。',reason:'正文明确请收件人今天反馈。',reply:true,todo:true},
+ original:{received:'2026-11-23T10:00',thread:'star',category:'工作',priority:'normal',summary:'原评审安排在 14:00，需提前准备材料。',reason:'邮件包含会议时间及材料准备要求。',agenda:true,todo:true},
+ weekly:{received:'2026-11-23T12:00',thread:'weekly',category:'工作',priority:'normal',summary:'周三 18:00 前用附件模板提交本周进展。',reason:'正文给出了提交事项和截止时间。',todo:true},
+ tea:{received:'2026-11-23T13:00',thread:'tea',category:'通知',priority:'low',summary:'评审间歇可领取茶歇。',reason:'仅通知，无需回复。'},
+ budget:{received:'2026-11-23T14:00',thread:'life-budget',category:'生活',priority:'normal',summary:'个人摄影预算已批准。',reason:'是个人审批结果，不是工作项目审批。'},
+ pulse:{received:'2026-11-24T10:05',thread:'pulse'}
+};
+messages.push({id:'pulse',account:'work',folder:'inbox',from:'季宁',time:'10:05',subject:'资料目录已更新',excerpt:'本周资料目录有更新，可按需查看。',unread:true});
+let mailSort='smart',mailFilter='all';
+let manualFacts={};
+const fact=m=>({...mailFacts[m.id],...manualFacts[m.id]});
+const priorityName=p=>({high:'高优先级',normal:'普通优先级',low:'低优先级'})[p];
+const priorityTag=(p)=>`<span class="priority-badge ${p||'pending'}">${priorityName(p)||'待分析'}</span>`;
+const sortScore=m=>(fact(m).priority==='high'?50:0)+(fact(m).reply?30:0)+(m.unread?5:0);
+const compareReceived=(a,b)=>(fact(a).received||'2026-11-23').localeCompare(fact(b).received||'2026-11-23');
+const byRecent=(a,b)=>compareReceived(b,a)||a.id.localeCompare(b.id);
+const actionMail=m=>{const f=fact(m);return f.priority==='high'||f.reply||f.todo||f.agenda};
+let findMode='sources',scope='work',attachmentOnly=false,searchInput='',searchResult=null,history=[],searchNonce=1;
+const accountFor=id=>accounts.find(a=>a.id===id);
+const accountStatus=a=>phoneMailAccess.has(a.id)?'手机已授权':'待手机授权';
+const analysisCount=(data=workspace)=>data.messages.filter(m=>data.mailFacts[m.id]?.summary).length;
+const clipCount=()=>messages.length;
+const lastReceived=a=>phoneMailHeaders.has(a.id)?`${phoneMailHeaders.get(a.id).time} · 此 iPhone`:a.id==='work'?'09:21 · Mac':'还没有收取记录';
+const accountSummary=()=>{const pending=accounts.filter(a=>!phoneMailAccess.has(a.id)).length;return accounts.length?`${accounts.length} 个邮箱 · ${pending?`${pending} 个待手机授权`:'均已在手机授权'}`:'添加邮箱，直接在手机收信'};
+const mark=(id)=>`<span class="tile">${icon(id)}</span>`;
+const badge=text=>`<span class="status-pill">${esc(text)}</span>`;
+let tab='tasks',filter='today',unreadOnly=false,query='',selected=today,month=today.slice(0,7),stack=[],counter=1,toastTimer;
+const dateLabel=d=>`${Number(d.slice(5,7))} 月 ${Number(d.slice(8,10))} 日`;
+const weekday=d=>['周日','周一','周二','周三','周四','周五','周六'][new Date(`${d}T12:00:00`).getDay()];
+const attr=(action,id)=>`data-action="${action}"${id!==undefined?` data-id="${esc(id)}"`:''}`;
+const button=(name,action,id,symbol)=>`<button type="button" class="${symbol?'square':'blue'}" aria-label="${esc(name)}" ${attr(action,id)}>${symbol?icon(symbol):esc(name)}</button>`;
+const group=html=>`<div class="group">${html}</div>`;const section=text=>`<h2 class="section">${text}</h2>`;
+function row(main,sub,action,id,lead='',tail='',cls=''){return `<button type="button" class="row ${cls}" ${attr(action,id)}>${lead}<span class="row-body"><span class="row-title">${esc(main)}</span>${sub?`<span class="row-sub">${esc(sub)}</span>`:''}</span>${tail}${icon('right','chevron')}</button>`}
+const empty=text=>`<p class="empty">${esc(text)}</p>`;
+const statusList=items=>items.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('');
+function recordShared(text){if(isCloud()){syncStamp=now();lastUpdate=`iPhone：${text}`}}
+function notice(text,undo){clearTimeout(toastTimer);$('notice').textContent=text;$('toast').hidden=false;$('undo').hidden=!undo;$('undo').onclick=()=>{undo?.();hideToast();render()};toastTimer=setTimeout(hideToast,5200)}
+function hideToast(){$('toast').hidden=true}
+function open(kind,id){stack.push({kind,id});hideToast();render()}
+function showTab(next){if(tab!==next||stack.length){tab=next;stack=[];hideToast();render()}}
+function taskRows(list,blank){return group(list.length?list.map(t=>`<div class="task ${t.done?'done':''}"><button type="button" class="check" aria-label="${t.done?'重新打开':'完成'}：${esc(t.title)}" aria-pressed="${t.done}" ${attr('toggleTask',t.id)}><i aria-hidden="true">${t.done?'✓':''}</i></button>${row(t.title,t.date===today?'今天':dateLabel(t.date),'task',t.id)}</div>`).join(''):empty(blank))}
+function todoView(){const active=tasks.filter(t=>!t.done&&(filter!=='today'||t.date<=today));return `<div class="seg" aria-label="待办筛选">${[['today','今天'],['all','全部'],['done','已完成']].map(([id,name])=>`<button type="button" aria-pressed="${filter===id}" ${attr('filter',id)}>${name}</button>`).join('')}</div>${workspace.proposal==='pending'&&filter==='today'?section('需要确认')+group(row('星桥项目评审改期','14:00 → 16:00 · 查看邮件依据','proposal',undefined,`<span class="tile">${icon('calendar')}</span>`,'','change')):''}${section(filter==='done'?'已完成记录':'待完成')}${filter==='done'?taskRows(tasks.filter(t=>t.done),'还没有完成记录。'):taskRows(active,filter==='today'?'今天的待办都处理完了。':'没有待完成的事项。')}${isCloud()?section('邮件跟进')+group(go('followups',workspace.followupDone?'当前没有待处理跟进':'1 条待回复',mark('mail'))):''}`}
+function mailRows(){
+ const q=query.toLocaleLowerCase().trim();
+ const found=messages.filter(m=>m.folder===folder&&(!unreadOnly||m.unread)&&(folder!=='inbox'||mailFilter==='all'||(mailFilter==='action'?actionMail(m):!fact(m).summary))&&(!q||[m.from,m.subject,m.excerpt,fact(m).summary].some(v=>v?.toLocaleLowerCase().includes(q))));
+ found.sort((a,b)=>mailSort==='oldest'?(compareReceived(a,b)||a.id.localeCompare(b.id)):mailSort==='latest'?byRecent(a,b):sortScore(b)-sortScore(a)||byRecent(a,b));
+ $('mail-list').innerHTML=group(found.length?found.map(m=>{const f=fact(m);return `<button type="button" class="row mail ${m.unread?'unread':''}" ${attr('message',m.id)}><span class="dot" aria-hidden="true"></span>${m.unread?'<span class="sr-only">未读</span>':''}<span class="row-body"><span class="sender"><span class="row-title">${esc(m.from)}</span><span class="row-side">${esc(m.time)}</span></span><span class="subject">${esc(m.subject)}</span><span class="row-sub">${esc(f.summary||m.excerpt)}</span><span class="meta-line">${m.folder==='inbox'||f.summary?priorityTag(f.priority):''}${f.reply?'<span>待回复</span>':''}${manualFacts[m.id]?'<span>已手动纠正</span>':''}</span></span></button>`}).join(''):empty(q?'没有找到匹配的邮件。':unreadOnly?'没有未读邮件。':'没有匹配的邮件来源。'));
+}
+function mailView(){return `<div class="search">${icon('search')}<label class="sr-only" for="q">搜索邮件</label><input id="q" type="search" autocomplete="off" placeholder="搜索发件人、主题、摘录" value="${esc(query)}"></div>${folder==='inbox'?`<div class="picker mail-tools"><label><select id="mail-sort" aria-label="邮件排序">${[['smart','智能排序'],['latest','最新优先'],['oldest','最早优先']].map(([key,name])=>`<option value="${key}" ${mailSort===key?'selected':''}>${name}</option>`).join('')}</select></label><label><select id="mail-filter" aria-label="邮件筛选">${[['all','全部邮件'],['action','需要行动'],['pending','待分析']].map(([key,name])=>`<option value="${key}" ${mailFilter===key?'selected':''}>${name}</option>`).join('')}</select></label>${button('排序说明','panel','ranking')}</div>`:''}${section(unreadOnly?'未读来源':folders[folder])}<div id="mail-list"></div><p class="info">${isCloud()?'这里显示已同步的邮件摘录。正文全文与附件文件没有同步。':'显示此设备收取的示例邮件。搜主题、发件人和摘录无需模型。'}</p>`}
+function todayView(){
+ const active=tasks.filter(t=>!t.done&&t.date<=today);
+ const important=messages.filter(m=>m.folder==='inbox'&&actionMail(m)).sort((a,b)=>{
+  const score=m=>sortScore(m)+(fact(m).todo?20:0)+(fact(m).agenda?15:0);
+  return score(b)-score(a)||byRecent(a,b)
+ }).slice(0,2);
+ const upcoming=events.filter(e=>e.date===today).sort((a,b)=>a.start.localeCompare(b.start))[0];
+ return (isCloud()?`<button type="button" class="cloud-status" ${attr('panel','cloud')}>${icon('cloud')}<span><b>已从云端恢复</b>日程、待办、邮箱配置与已共享结果</span>${icon('right','chevron')}</button>`:`<div class="cloud-status local-status">${icon('tasks')}<span><b>本机使用</b>资料只留在此设备</span></div>`)
+ + `<button type="button" class="home-quick" ${attr('quickAsk')}>${icon('search')}<span>找邮件，或问知行</span></button>`
+ + (!isCloud()&&!accounts.length?group(go('accounts','在此设备设置邮箱并收取邮件',mark('mail'))):'')
+ + (workspace.proposal==='pending'?section('需要确认')+group(row('星桥项目评审改期','14:00 → 16:00 · 查看邮件依据','proposal',undefined,mark('calendar'),'','change')):'')
+ + `<div class="home-topline">${section('我的待办')}${button('全部待办','panel','taskList')}</div>` + taskRows(active.slice(0,2),'今天的待办都处理完了。')
+ + section('等待对方')+group(row('等待对方回复',waitHomeText(),'panel','waiting',mark('mail')))
+ + `<div class="home-topline">${section('重要邮件')}${button('查看邮件','tab','mail')}</div>` + group(important.length?important.map(m=>row(m.subject,`${priorityName(fact(m).priority)||'待分析'}${fact(m).reply?' · 待回复':''} · ${esc(m.from)}`,'message',m.id)).join(''):empty('没有需要关注的示例邮件。'))
+ +section('今日日程')+group(upcoming?row(upcoming.title,`${upcoming.start}–${upcoming.end}${upcoming.location?' · '+upcoming.location:''}`,'event',upcoming.id,mark('calendar')):empty('今天没有日程。'))
+ +(accounts.length?section('邮箱状态')+group(go('accounts',accountSummary())+go('imports','看各邮箱最近的收取时间')):'');
+}
+function calendarView(){const [y,m]=month.split('-').map(Number);const first=(new Date(y,m-1,1).getDay()+6)%7;const total=new Date(y,m,0).getDate();let cells='<span></span>'.repeat(first);for(let d=1;d<=total;d++){const date=`${month}-${String(d).padStart(2,'0')}`;const has=events.some(e=>e.date===date);cells+=`<button type="button" class="day ${has?'has':''} ${date===today?'is-today':''}" aria-label="${dateLabel(date)}${has?'，有日程':''}" aria-pressed="${date===selected}" ${attr('day',date)}>${d}</button>`}const list=events.filter(e=>e.date===selected).sort((a,b)=>a.start.localeCompare(b.start));return `<div class="calendar"><div class="month"><strong>${y} 年 ${m} 月</strong><span>${button('上个月','month','-1','left')}${button('下个月','month','1','right')}</span></div><div class="week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="dates" aria-label="选择日期">${cells}</div></div>${section(`${dateLabel(selected)} · ${weekday(selected)}`)}${group(list.length?list.map(e=>row(e.title,`${e.start}–${e.end}${e.location?' · '+e.location:''}`,'event',e.id,`<span class="accent ${e.personal?'green':''}"></span>`)).join(''):empty('当天没有日程。'))}`}
+const sourceRow=id=>id?group(row('查看邮件来源',isCloud()?'已同步摘录':'本机邮件','message',id,`<span class="tile">${icon('mail')}</span>`)):'';
+function detailView(d){if(d.kind==='panel')return panelView(d.id);if(d.kind==='wait')return `<div class="wait-flow">${waitDetail(d.id)}</div>`;if(d.kind==='message'){const m=messages.find(x=>x.id===d.id);const related=tasks.find(t=>t.source===m.id);return `<div class="detail"><div class="group detail-box"><h2>${esc(m.subject)}</h2><p class="meta">${esc(m.from)} · ${esc(m.time)}</p><p class="thin">${esc(m.excerpt)}</p><span class="tag">${isCloud()?'已同步摘录 · 全文未同步':'本机示例邮件'}</span>${m.attachment?`<p class="meta">附件：${esc(m.attachment)}（${isCloud()?'仅同步文件名':'示例仅有文件名'}）</p>`:''}</div>${['inbox','archive'].includes(m.folder)?perceptionView(m):''}${section('邮件箱')}${group(row(m.folder==='inbox'?'归档邮件':'恢复到收件箱','只改变知行中的状态','moveMail',m.id))}${m.id==='move'&&workspace.proposal==='pending'?section('与这封邮件相关')+group(row('确认评审改期','对照原通知与后续邮件','proposal')):related?section('相关待办')+group(row(related.title,related.done?'已完成':dateLabel(related.date),'task',related.id)):''}</div>`}
+if(d.kind==='proposal'){const active=events.find(e=>e.id==='review');const stale=active.date!==today||active.start!=='14:00'||active.end!=='15:00'||active.location!=='青竹会议室'||active.title!=='星桥项目评审';return `<div class="detail"><div class="group detail-box"><h2>星桥项目评审</h2><p class="meta">${dateLabel(today)} · 青竹会议室</p><div class="change-note">原时间 <b>14:00</b><br>建议改到 <b>16:00</b>，地点不变</div>${stale?`<p class="change-note">原安排已手动编辑（${dateLabel(active.date)} ${active.start}），这条旧建议不能直接覆盖它。</p>`:''}<p>来源</p><blockquote>原通知：“评审安排在 11 月 24 日 14:00。”</blockquote><blockquote>后续邮件：“评审时间调整到今天 16:00。”</blockquote></div>${group(`<button class="row full-action" type="button" ${attr('decide','accept')} ${stale?'disabled':''}>确认改期</button><button class="row full-action" type="button" ${attr('decide','decline')}>保留原安排</button>`)}</div>`}
+const item=(d.kind==='event'?events:tasks).find(x=>x.id===d.id);const event=d.kind==='event';return `<div class="detail"><div class="group detail-box"><h2>${esc(item.title)}</h2><p>${dateLabel(item.date)} ${weekday(item.date)}${event?` · <span class="value">${item.start}–${item.end}</span>`:''}</p>${event&&item.location?`<p class="meta">${esc(item.location)}</p>`:''}${event?'':`<span class="tag">${item.done?'已完成':'待完成'}</span>`}</div>${item.source?section('来源')+sourceRow(item.source):''}${section('操作')}${group(event?row('编辑日程',null,'editEvent',item.id):row(item.done?'重新打开':'标为完成',null,'toggleTask',item.id)+row('编辑待办',null,'editTask',item.id))}</div>`}
+const detailNames={message:'邮件详情',proposal:'确认改期',event:'日程详情',task:'待办详情',wait:'等待详情'};
+const panelTitles={taskList:'全部待办',waiting:'等待对方回复',ranking:'排序说明',followups:'邮件跟进',followup:'跟进详情',mailboxes:'邮箱',drafts:'回复与草稿',draft:'草稿预览',notifications:'通知与提醒',cloud:'知行账号与云同步',privacy:'隐私与同步范围',devices:'设备',accounts:'邮箱账号',model:'模型 API',imports:'收取与导入',memory:'记忆',activity:'Trace 与运行',trace:'检索过程',pricing:'模型用量',classification:'分类与复核',records:'记录管理',history:'检索历史'};
+const panelName=id=>id.startsWith('account:')?(accountFor(id.slice(8))?.name||'邮箱'):panelTitles[id];
+const go=(id,sub,lead='',tail='')=>row(panelTitles[id],sub,'panel',id,lead,tail);
+const textCard=(heading,body)=>group(`<div class="detail-box"><h2>${esc(heading)}</h2><p>${esc(body)}</p></div>`);
+const syncTag=()=>`<span class="sync-tag">${icon('cloud')}已同步</span>`;
+const modelSummary=()=>modelConfig?`${modelConfig.name} · ${modelConfig.verified?'模拟连接成功':'待测试'}`:'未配置 · 基础功能仍可用';
+function settingsView(){return section('连接')+group(go('accounts',accountSummary(),mark('mail'))+go('model',modelSummary(),mark('settings')))+section('同步与偏好')+group(go('cloud',isCloud()?exampleLogin:'可选 · 当前在本机使用',mark('cloud'),isCloud()?syncTag():'')+go('privacy','查看本机保存与云端同步的范围')+go('notifications',reminders?'本机提醒已开启':'本机提醒已关闭',mark('bell')))+section('工具')+group(go('imports','查看收取、历史导入和处理状态')+go('memory','查看已确认的偏好')+go('activity','查看运行和检索证据')+go('pricing','查看模型用量')+go('classification','查看过滤与分类复核')+go('records','数据与恢复入口'))+'<p class="info">交互演示 · 使用合成数据。</p>'}
+function cloudView(){
+ if(!isCloud())return textCard('本机使用','可直接配置邮箱、模型和管理工作事项。需要跨设备时再登录。')+section('可选同步')+group(row('登录示例账号','自动恢复已同步的资料。登录不会上传本机数据。','signIn',undefined,mark('cloud')))+section('体验换机')+group(row('模拟换一台 iPhone','未同步的资料留在原设备','demoReplace'));
+ return group(`<div class="detail-box cloud-card"><h2>${esc(exampleLogin)}</h2>${syncTag()}<p class="setting-tip">登录时自动恢复，之后双向同步。打开旧记录不会重新导入或运行 AI。</p><dl class="status-list">${statusList([
+  ['最近同步',syncStamp],['邮箱配置',`${accounts.length} 个`],['待办与日程',`${tasks.length} 条待办 · ${events.length} 条日程`],
+  ['邮件跟进',`${waitingItems.length} 条等待记录`],['已共享邮件',`${clipCount()} 条摘录 · ${analysisCount()} 条感知`],
+  ...(sharedMailHeaders.size?[['已共享邮件头',`${sharedMailHeaders.size} 条`]]:[])
+ ])}</dl></div>`)+section('管理')+group((shareCandidates().length?row('选择要同步的本机资料',`${shareCandidates().length} 项可加入云端 · 需单独确认`,'shareLocal',undefined,mark('cloud')):'')+go('privacy','了解已同步的数据与本机凭证')+go('devices','查看设备或模拟换机')+row('退出账号，返回本机','本机资料仍在此设备，云端资料仍在账号里','signOut'));
+}
+function mailboxAccountView(a){
+ const config=accountServers(a),local=phoneMailHeaders.get(a.id),shared=isCloud()?sharedMailHeaders.get(a.id):null,authorized=phoneMailAccess.has(a.id);
+ return textCard(a.address,`${a.provider} · ${accountStatus(a)}`)
+ +section('邮箱配置')+group(`<div class="detail-box cloud-card">${isCloud()?syncTag():badge('仅此设备')}<dl class="status-list">${statusList([['收件 IMAP',`${config.imapHost}:${config.imapPort} · ${config.imapTls}`],['发件 SMTP',`${config.smtpHost}:${config.smtpPort} · ${config.smtpTls}`]])}</dl></div>`+row('编辑服务器参数',isCloud()?'保存后自动同步到桌面':'地址和收发参数保存在此设备','addAccount',a.id))
+ +section('此 iPhone')+group(row(authorized?'重新验证邮箱':'在手机验证邮箱',authorized?'已授权 · 授权码留在本机':'需要邮箱服务商授权后才能从本机收取','authAccount',a.id)
+ +(authorized?row(isCloud()?'收取最新邮件头':'收取示例邮件',isCloud()?'模拟收取，先保存到本机':'收取后可在「邮件」查看或检索','demoPull',a.id):''))
+ +section(isCloud()?'收取与共享':'收取记录')+group(`<div class="detail-box cloud-card"><dl class="status-list">${statusList([['最近收取',lastReceived(a)],...(isCloud()?[['邮件头共享',shared?`${shared.subject} · ${shared.time}`:'暂无共享邮件头']]:[])])}</dl></div>`
+ +(local?`<div class="detail-box"><h2>本机邮件头</h2><p>${esc(local.subject)} · ${esc(local.from)} · ${esc(local.time)}</p></div>`:'')
+ +(isCloud()&&local&&local!==shared?row('共享这批邮件头','桌面可查看主题、发件人和时间','demoShare',a.id):''))
+ +`<p class="info">${isCloud()?'换机后可先查看已同步资料，再单独授权新手机收信。':'邮箱授权和收取的数据只留在此设备。真实收信由 App 连接邮箱服务商。'}</p>`;
+}
+function panelView(id){
+ if(id.startsWith('account:'))return mailboxAccountView(accountFor(id.slice(8)));
+ switch(id){
+ case 'mailboxes':return section('邮件箱')+group(Object.entries(folders).map(([key,name])=>row(name,key==='trash'?'恢复仅影响知行':null,'folder',key,mark('mail'),key===folder?badge('当前'):'' )).join(''))+(isCloud()?section('处理邮件')+group(go('drafts','查看草稿和最终发送确认')):section('连接')+group(go('accounts',accountSummary(),mark('mail'))));
+ case 'taskList':return todoView();
+ case 'waiting':return waitList();
+ case 'ranking':return textCard('智能排序','高优先级、待回复、未读依次提供排序信号，同分时近期邮件先显示。优先级可在详情手动纠正；普通和低优先级不单独加分。')+textCard('按时间看','最新优先和最早优先只看收取时间。排序不会改分类、截止时间或发送邮件。');
+ case 'followups':return section(workspace.followupDone?'已处理':'待回复')+group(go('followup','交互稿 v3 · 陈予',mark('mail')))+`<p class="info">跟进和待办分别记录；归档邮件不会完成跟进。</p>`;
+ case 'followup':return textCard('回复交互稿 v3',workspace.followupDone?'已处理':'需要回复 · 陈予在原信中请你反馈。')+section('来源与回复')+sourceRow('design')+group(go('draft','查看已有回复草稿')+row(workspace.followupDone?'重新跟进':'标记已处理',null,'toggleFollowup'));
+ case 'drafts':return group(go('draft','回复：交互稿 v3 · 尚未发送',mark('mail')))+`<p class="info">原型展示草稿。后续两端都可编辑并在确认后发信。</p>`;
+ case 'draft':return textCard('回复：交互稿 v3','收件人：陈予。已收到 v3，我整理完意见后会回到这封邮件。')+section('发送状态')+textCard('草稿未发送','实际发送前须核对发件账号、收件人和最终内容。')+section('关联来源')+sourceRow('design');
+ case 'cloud':return cloudView();
+ case 'model':return modelView();
+ case 'privacy':return section('本机与云端')+textCard('本机资料','登录不会自动上传本机记录。进入云端后可选择要加入的待办、日程或邮箱配置。')+textCard('云端已共享的数据','登录恢复已同步的工作事项、邮箱配置、已共享的邮件摘录和 AI 结果。')+section('仍由此设备保管')+textCard('凭证与邮件原文','模型 API Key、邮箱授权码、邮件全文与附件文件不进入首版同步库。');
+ case 'devices':return textCard(`此 iPhone · 示例设备 ${phoneNumber}`,`知行已同步 · ${accounts.filter(a=>phoneMailAccess.has(a.id)).length} 个邮箱在本机授权。`)+section('其他设备')+textCard('MacBook · 示例设备','使用同一个知行账号。工作邮箱上次由 Mac 收取：09:21。')+section('体验换机')+group(row('模拟换一台 iPhone','云端资料可恢复，邮箱授权和模型密钥留在原设备','demoReplace'));
+ case 'accounts':return section('已添加邮箱')+group(accounts.length?accounts.map(a=>row(a.name,a.name===a.address?a.provider:`${a.address} · ${a.provider}`,'panel','account:'+a.id,mark('mail'),badge(accountStatus(a)))).join(''):empty('还没有邮箱。'))+section('添加')+group(row('添加邮箱','支持 QQ、163 和通用 IMAP','addAccount',undefined,mark('plus')))+`<p class="info">${isCloud()?'邮箱配置随知行账号同步，授权码只留在此设备。':'无需知行账号。邮箱配置和授权保存在此设备。'}</p>`;
+ case 'imports':return section('最近收取')+group(accounts.length?accounts.map(a=>row(a.name,lastReceived(a),'panel','account:'+a.id,mark('mail'))).join(''):go('accounts','先添加一个邮箱'))+(isCloud()?section('历史导入')+textCard('保留已有处理结果','登录只恢复已共享的数据。已有历史不需要重新导入；需要补收时，通过邮箱的执行设备选择范围。'):'');
+ case 'notifications':return section('提醒偏好')+group(row('本机提醒','在此设备显示日程与待办提醒','toggleReminders',undefined,mark('bell'),badge(reminders?'已开启':'已关闭')))+(isCloud()?section('最近通知')+group(row('星桥评审时间有变动',noticeUnread?'未读 · 点开查看':'已读 · 查看日程','readNotice',undefined,mark('calendar'))):'');
+ case 'history':return section('本次页面中的检索')+group(history.length?history.map(h=>row(h.input,`${accountFor(h.scope).name} · ${h.mode==='ask'?'问邮件':'找原文'}`,'restoreSearch',String(h.id))).join(''):empty('提交一次检索后，这里会保留当前页会话。'));
+ case 'memory':return textCard('已确认偏好','示例：提醒中优先列出明确截止时间。完整偏好、待确认项与删除在 Mac 管理。');
+ case 'activity':return group(go('trace',searchResult?'当前这一轮检索':'先去检索提交一个问题',mark('find')))+`<p class="info">完整决策、工具结果、计价事件和 JSON 导出仍在 Mac。</p>`;
+ case 'trace':return searchResult?textCard('这次检索',`范围：${accountFor(searchResult.scope).name}；模式：${searchResult.mode==='ask'?'问邮件':'找原文'}；候选 ${searchResult.count} 条；页面仅用固定规则，无模型请求。`)+section('证据')+group(searchResult.ids.length?searchResult.ids.map(id=>citation(id)).join(''):empty('没有足够证据。')):textCard('暂无检索记录','提交检索后可看选用的引用和范围。');
+ case 'pricing':return textCard('演示模式 · 未调用模型','正式使用时，自带 API 的请求由你的模型服务计费。')+group(go('model','查看或更改此设备的模型配置'));
+ case 'classification':return group(row('垃圾与过滤','查看和恢复示例邮件','folder','junk',mark('mail')))+textCard('分类评测在 Mac','过滤规则、人工纠正、提示词对照和版本回滚保留桌面端。');
+ case 'records':return group(row('邮件回收站','恢复不会影响原邮箱','folder','trash',mark('mail'))+go('history','查看本页检索历史'))+textCard('高级维护在 Mac','备份、历史数据盘点、索引重建与完整记录管理保留桌面端。');
+ }
+}
+const providers=['QQ 邮箱','163 邮箱','通用 IMAP'];
+const serverKeys=['provider','imapHost','imapPort','imapTls','smtpHost','smtpPort','smtpTls'];
+function accountServers(a){const domain=a.provider==='QQ 邮箱'?'qq.com':a.provider==='163 邮箱'?'163.com':a.id==='work'?'example.com':'';return {...{imapHost:domain?'imap.'+domain:'',imapPort:993,imapTls:'TLS',smtpHost:domain?'smtp.'+domain:'',smtpPort:465,smtpTls:'TLS'},...a};}
+function modelView(){
+ return (modelConfig?group(`<div class="detail-box cloud-card"><h2>此设备的模型</h2><dl class="status-list">${statusList([['接口地址',modelConfig.url],['模型名称',modelConfig.name],['连接',modelConfig.verified?'模拟连接成功':'待测试']])}</dl></div>`):textCard('还没有配置模型','邮件浏览、关键词搜索、日程和待办可以直接用。配置模型后可使用邮件分析和问答。'))
+ +section('自带模型 API')+group(row(modelConfig?'编辑模型 API':'配置模型 API','设置接口地址、模型名称和 API Key','editModel',undefined,mark('settings'))+(modelConfig?row('测试模型连接','仅模拟验证，不请求外部服务','testModel')+row('移除此设备的配置','邮件与已有分析资料会保留','removeModel'):''))
+ +`<p class="info">真实 App 会把 API Key 保存在此设备的钥匙串。用在线模型分析邮件时，所需片段会发给你配置的服务。</p>`;
+}
+function editModel(){
+ const current=modelConfig||{url:'https://api.example.com/v1',name:'demo-mail-small'},f=$('editor');
+ f.innerHTML=`<div class="sheet-head"><button type="button" class="blue" data-close>取消</button><h2 id="sheet-title">配置模型 API</h2><button type="submit" class="blue save">保存</button></div><div class="fields"><label>接口地址<input name="url" type="url" value="${esc(current.url)}" maxlength="200" required spellcheck="false" autocomplete="off"></label><label>模型名称<input name="model" value="${esc(current.name)}" maxlength="80" required spellcheck="false" autocomplete="off"></label><label>API Key<input type="password" value="DEMO" readonly></label><p class="field-note">此处使用固定演示密钥。请用 example.com 的示例接口。</p><p class="account-error" role="alert" hidden></p></div>`;
+ const error=f.querySelector('.account-error');
+ f.querySelector('[data-close]').onclick=()=>$('sheet').close();
+ f.querySelector('.fields').oninput=()=>{error.hidden=true};
+ f.onsubmit=e=>{
+  e.preventDefault();
+  const name=f.elements.model.value.trim();
+  let url;try{url=new URL(f.elements.url.value.trim())}catch{}
+  if(!url||url.protocol!=='https:'||!(url.hostname==='example.com'||url.hostname.endsWith('.example.com'))||url.username||url.password||url.search||url.hash||!name){error.hidden=false;error.textContent='请输入 example.com 的 HTTPS 示例接口和模型名称。';return}
+  const verified=modelConfig?.url===url.href&&modelConfig?.name===name&&modelConfig.verified;
+  modelConfig={url:url.href,name,verified:verified===true};
+  $('sheet').close();render();notice('模型配置已保存在此设备');
+ };
+ $('sheet').showModal();
+}
+function shareCandidates(){
+ return [
+  ...localWorkspace.tasks.filter(t=>!cloudWorkspace.tasks.some(c=>c.id===t.id)).map(t=>({kind:'待办',name:t.title,value:t,target:cloudWorkspace.tasks,copy:()=>({id:t.id,title:t.title,date:t.date,done:t.done})})),
+  ...localWorkspace.events.filter(e=>!cloudWorkspace.events.some(c=>c.id===e.id)).map(e=>({kind:'日程',name:e.title,value:e,target:cloudWorkspace.events,copy:()=>({id:e.id,title:e.title,date:e.date,start:e.start,end:e.end,location:e.location,personal:e.personal})})),
+  ...localWorkspace.accounts.filter(a=>!cloudWorkspace.accounts.some(c=>c.address===a.address)).map(a=>({kind:'邮箱配置',name:a.address,value:a,target:cloudWorkspace.accounts,copy:()=>Object.fromEntries(['id','name','address',...serverKeys].map(key=>[key,a[key]]))}))
+ ];
+}
+function reviewLocalShare(){
+ const choices=shareCandidates(),f=$('editor');if(!choices.length)return;
+ f.innerHTML=`<div class="sheet-head"><button type="button" class="blue" data-close>取消</button><h2 id="sheet-title">选择要同步的资料</h2><button type="submit" class="blue save" disabled>确认同步</button></div><div class="fields"><p class="field-note">勾选要加入云端的资料，本机原件会保留。之后请在云端工作区编辑已同步的副本。</p><div class="group">${choices.map(({kind,name,value})=>`<label class="share-choice"><input type="checkbox" name="items" value="${esc(value.id)}"><span>${esc(name)}<small>${kind}</small></span></label>`).join('')}</div><p class="field-note">不包含模型密钥、邮箱授权码和本机邮件正文。</p></div>`;
+ const submit=f.querySelector('.save');
+ f.querySelector('[data-close]').onclick=()=>$('sheet').close();
+ f.querySelector('.fields').onchange=()=>{submit.disabled=!f.querySelector('input:checked')};
+ f.onsubmit=e=>{
+  e.preventDefault();const selected=new Set(new FormData(f).getAll('items'));if(!selected.size)return;
+  for(const entry of choices)if(selected.has(entry.value.id)){entry.target.push(entry.copy());cloudWorkspace.imported.add(entry.value.id)}
+  recordShared(`同步了 ${selected.size} 项本机资料`);
+  $('sheet').close();render();notice(`已将 ${selected.size} 项所选资料加入云端`);
+ };
+ $('sheet').showModal();
+}
+function addAccount(id){
+ const old=id?accountFor(id):null,a=accountServers(old||{provider:'QQ 邮箱',address:''}),f=$('editor');
+ const server=(name,protocol)=>`<label>${protocol} 服务器<input name="${name}Host" required maxlength="253" value="${esc(a[name+'Host'])}" placeholder="${name}.example.com" autocapitalize="off" spellcheck="false"></label><div class="server-row"><label>${protocol} 端口<input type="number" min="1" max="65535" name="${name}Port" required value="${esc(a[name+'Port'])}"></label><label>${protocol} 加密<select class="inputbox" name="${name}Tls"><option>TLS</option><option ${a[name+'Tls']==='STARTTLS'?'selected':''}>STARTTLS</option></select></label></div>`;
+ f.innerHTML=`<div class="sheet-head"><button type="button" class="blue" data-close>取消</button><h2 id="sheet-title">${old?'编辑邮箱':'添加邮箱'}</h2><button class="blue save" type="submit">保存</button></div><div class="fields"><label>邮箱类型<select class="inputbox" name="provider">${providers.map(p=>`<option ${p===a.provider?'selected':''}>${p}</option>`).join('')}</select></label><label>邮箱地址<input name="address" type="email" required placeholder="team@example.com" value="${esc(a.address)}" ${old?'readonly':''} autocomplete="off"></label><details class="server-fields" ${a.provider==='通用 IMAP'?'open':''}><summary>服务器参数</summary>${server('imap','IMAP')}${server('smtp','SMTP')}</details><p class="field-note">请用 @example.com 示例地址。${isCloud()?'保存会同步邮箱配置。':'配置只保存到此设备。'}收信需要另行授权。</p><p class="account-error" role="alert" hidden></p></div>`;
+ const fields=f.querySelector('details'),error=f.querySelector('.account-error');
+ f.querySelector('[data-close]').onclick=()=>$('sheet').close();
+ f.elements.provider.onchange=()=>{const name=f.elements.provider.value,v=name===a.provider?a:accountServers({provider:name});for(const key of serverKeys.slice(1))f.elements[key].value=v[key];fields.open=name==='通用 IMAP';};
+ fields.addEventListener('invalid',()=>{fields.open=true},true);
+ f.querySelector('.fields').oninput=()=>{error.hidden=true};
+ f.onsubmit=e=>{
+  e.preventDefault();
+  const values=Object.fromEntries(new FormData(f)),address=values.address.trim().toLowerCase();
+  const problem=!address.endsWith('@example.com')?'请使用 @example.com 的演示邮箱。':accounts.some(a=>a.id!==id&&a.address===address)?'该邮箱已添加。':'';
+  if(problem){error.hidden=false;error.textContent=problem;return}
+  const entry={...values,address,imapHost:values.imapHost.trim(),smtpHost:values.smtpHost.trim()};
+  if(!entry.imapHost||!entry.smtpHost){fields.open=true;error.hidden=false;error.textContent='请输入收件和发件服务器。';return}
+  if(old){
+   if(serverKeys.some(key=>String(a[key])!==String(entry[key]))){phoneMailAccess.delete(id);phoneMailHeaders.delete(id)}
+   Object.assign(old,entry);
+  }else{id=`demo-${counter++}`;accounts.push({...entry,id,name:address});if(!scope)scope=id}
+  recordShared(`${old?'更新':'添加'}邮箱配置 ${address}`);
+  $('sheet').close();
+  if(old)render();else open('panel','account:'+id);
+  notice(isCloud()?'邮箱配置已同步':'邮箱配置已保存在此设备');
+ };
+ $('sheet').showModal();
+}
+function authAccount(id){
+ const a=accountFor(id),f=$('editor');
+ f.innerHTML=`<div class="sheet-head"><button type="button" class="blue" data-close>取消</button><h2 id="sheet-title">验证邮箱</h2><button class="blue save" type="submit">模拟验证</button></div><div class="fields"><p>${esc(a.address)}</p><label>演示授权码<input value="DEMO" readonly></label><p class="field-note">原型使用固定演示码。正式 App 由手机直接验证邮箱，授权只存在本机。</p></div>`;
+ f.querySelector('[data-close]').onclick=()=>$('sheet').close();
+ f.onsubmit=e=>{e.preventDefault();phoneMailAccess.add(id);$('sheet').close();render();notice('此 iPhone 已完成示例授权')};
+ $('sheet').showModal();
+}
+function perceptionView(m){
+ const f=fact(m),manual=manualFacts[m.id],analyze=canUseDemoAI()?row(f.summary?'重新分析':'分析邮件',f.summary?'保留你的纠正':'仅运行示例','analyze',m.id):go('model','配置并测试后可分析邮件');
+ return section('邮件感知')+(!f.summary?textCard('待分析','邮件已经收取，尚没有摘要、分类或 AI 优先级。')+group(analyze):group(`<div class="detail-box"><h2>摘要</h2><p>${esc(f.summary)}</p><div class="meta-line">${priorityTag(f.priority)}<span>${esc(f.category)}</span><span>${f.reply?'待回复':'无需回复'}</span>${manual?'<span>含人工纠正</span>':''}</div><p class="thin">${esc(f.reason)}${manual?' 这段理由来自初次分析；上方标签以人工纠正为准。':''}</p></div>`)+group(row('纠正感知结果','调整此邮件的优先级、分类和回复需求','editPerception',m.id)+analyze))+section('跟进')+group(row('等待对方回复','记录你在等的内容和检查日期','addWaiting',m.id));
+}
+function editPerception(id){
+ const f=fact(messages.find(m=>m.id===id));const form=$('editor');
+ const opts=(pairs,current)=>pairs.map(([key,name])=>`<option value="${esc(key)}" ${key===current?'selected':''}>${esc(name)}</option>`).join('');
+ form.innerHTML=`<div class="sheet-head"><button class="blue" type="button" data-close>取消</button><h2 id="sheet-title">纠正感知</h2><button class="blue save" type="submit">保存</button></div><div class="fields"><label>优先级<select name="priority" class="inputbox">${opts(['high','normal','low'].map(v=>[v,priorityName(v)]),f.priority)}</select></label><label>分类<select name="category" class="inputbox">${opts(['工作','生活','通知','其他'].map(v=>[v,v]),f.category)}</select></label><label>需要回复<select name="reply" class="inputbox">${opts([['yes','需要回复'],['no','无需回复']],f.reply?'yes':'no')}</select></label><p class="field-note">只改变当前邮件，保存后智能排序会更新；不会完成待办、结案或发送邮件。</p></div>`;
+ form.querySelector('[data-close]').onclick=()=>$('sheet').close();
+ form.onsubmit=e=>{e.preventDefault();const values=new FormData(form);manualFacts[id]={priority:values.get('priority'),category:values.get('category'),reply:values.get('reply')==='yes'};recordShared('已保存邮件感知纠正');$('sheet').close();render();notice('已保存这封邮件的纠正')};
+ $('sheet').showModal();
+}
+const sentFixture={id:'request',account:'work',thread:'review-material',subject:'请发星桥评审材料完整版',excerpt:'林然，麻烦周五前发带里程碑和风险清单的完整版。',from:'我 → 林然'};
+const receivedFixtures=[
+ {id:'robot',account:'work',thread:'review-material',type:'auto',excerpt:'自动回复：本周外出。'},
+ {id:'ack',account:'work',thread:'review-material',type:'ack',excerpt:'收到，我晚点发。'},
+ {id:'lookalike',account:'work',thread:'another-thread',type:'delivery',excerpt:'完整版已附。'},
+ {id:'foreign',account:'life',thread:'review-material',type:'delivery',excerpt:'完整版已附。'},
+ {id:'actual',account:'work',thread:'review-material',type:'delivery',excerpt:'完整的评审材料已附，包含里程碑和风险清单。',attachment:'星桥评审材料-完整版.pdf'}
+];
+let waitingItems=[{id:'sample',account:'work',thread:'review-material',origin:'request',expected:'星桥评审材料完整版',person:'林然',check:'2026-11-27',status:'waiting',excluded:[],candidate:null}],dueKeys=new Set();
+const cloudWorkspace={messages,tasks,events,accounts,mailFacts,manualFacts,waitingItems,dueKeys,proposal:'pending',followupDone:false,imported:new Set()};
+const createLocalWorkspace=()=>({messages:[],tasks:[],events:[],accounts:[],mailFacts:{},manualFacts:{},waitingItems:[],dueKeys:new Set()});
+let localWorkspace=createLocalWorkspace(),workspace=cloudWorkspace;
+const sentSources=()=>[...(isCloud()?[sentFixture]:[]),...messages.filter(m=>['inbox','archive'].includes(m.folder)&&fact(m).thread).map(m=>({...m,thread:fact(m).thread}))];
+const originFor=id=>id==='request'?sentFixture:messages.find(m=>m.id===id);
+const getWait=id=>waitingItems.find(w=>w.id===id);
+const waitStatus={waiting:'等待中',review:'待你核实',received:'已收到',cancelled:'已取消'};
+const checkKey=w=>`${w.id}:${w.check}`;
+const openWait=w=>w.status==='waiting'||w.status==='review';
+function waitHomeText(data=workspace){const review=data.waitingItems.filter(w=>w.status==='review').length;const due=data.waitingItems.filter(w=>openWait(w)&&data.dueKeys.has(checkKey(w))).length;return review?`${review} 条候选回复待核实`:due?`${due} 条到检查日`: `${data.waitingItems.filter(openWait).length} 条等待中`}
+function waitList(){return section('跟进状态')+group(waitingItems.length?waitingItems.map(w=>row(w.expected,`${waitStatus[w.status]} · ${w.person} · ${dateLabel(w.check)}检查${openWait(w)&&dueKeys.has(checkKey(w))?' · 已提醒':''}`,'wait',w.id,mark('mail'))).join(''):empty('还没有跟进。'))+section('新增')+group(sentSources().length?row('登记等待','选择同账号邮件、要等的内容和检查日','addWaiting',undefined,mark('plus')):go('accounts','收取邮件后可从详情登记等待',mark('mail')))+`<p class="info">检查日是提醒你查看的日期；不会修改原邮件或交付期限。</p>`}
+function waitDetail(id){
+ const w=getWait(id),origin=originFor(w.origin);const canDemo=w.thread===sentFixture.thread&&w.account===sentFixture.account&&w.person==='林然'&&w.expected==='星桥评审材料完整版';
+ const candidate=w.candidate&&receivedFixtures.find(m=>m.id===w.candidate);
+ return textCard(w.expected,`${waitStatus[w.status]} · 等待 ${w.person} · ${dateLabel(w.check)}检查${openWait(w)&&dueKeys.has(checkKey(w))?' · 到期提醒已记录':''}`)
+ +section('跟进依据')+textCard(origin.subject,origin.excerpt)
+ + (candidate?section(w.status==='received'?'已确认的回复':'候选回复')+group(`<div class="detail-box replies-box"><h2>${esc(w.person)}的回复</h2><blockquote>${esc(candidate.excerpt)}</blockquote><p class="meta">${esc(candidate.attachment)} · 合成邮件引用</p></div>`+(w.status==='review'?row('确认已收到','关闭后续提醒','acceptWait',w.id)+row('这不是我要等的','继续等待，这封不再重复提示','rejectWait',w.id):'')):'')
+ + (openWait(w)?section('操作')+group((w.status==='waiting'&&canDemo?row('模拟收到回执','自动回复、仅确认收到及错线程都不算交付','simulateAck',w.id)+row('模拟收到材料','展示可供你核对的邮件依据','simulateReplies',w.id):'')+row('模拟到检查日','同一条跟进同一天只提醒一次','simulateDue',w.id)+row('生成催办草稿','打开草稿，等待你核对收件人和内容','waitDraft',w.id)+row('取消跟进','停止提醒，保留原邮件','cancelWait',w.id)):'');
+}
+function waitingEditor(id){
+ const sources=sentSources();const f=$('editor');
+ f.innerHTML=`<div class="sheet-head"><button class="blue" type="button" data-close>取消</button><h2 id="sheet-title">登记等待</h2><button class="blue save" type="submit">保存</button></div><div class="fields"><label>关联邮件<select name="origin" class="inputbox">${sources.map(m=>`<option value="${m.id}" ${m.id===id?'selected':''}>${esc(accountFor(m.account).name)} · ${esc(m.subject)}</option>`).join('')}</select></label><label>等谁<input name="person" required maxlength="40" placeholder="例如：林然"></label><label>等什么<input name="expected" required maxlength="80" placeholder="例如：带风险清单的评审材料"></label><label>检查日期<input type="date" name="check" required min="${today}" value="2026-11-27"></label><p class="field-note">只登记跟进，不会发信。收到同线程回复后也需要你核实。</p></div>`;
+ f.querySelector('[data-close]').onclick=()=>$('sheet').close();f.onsubmit=e=>{e.preventDefault();const data=new FormData(f);const source=sources.find(m=>m.id===data.get('origin'));const person=data.get('person').trim(),expected=data.get('expected').trim(),check=data.get('check');for(const [name,value] of [['person',person],['expected',expected]])f.elements[name].setCustomValidity(value?'':'请填写内容');if(!f.reportValidity())return;const exists=waitingItems.find(w=>openWait(w)&&w.account===source.account&&w.thread===source.thread&&w.expected===expected&&w.person===person);const w=exists||{id:`wait-${counter++}`,account:source.account,thread:source.thread,origin:source.id,expected,person,check,status:'waiting',excluded:[],candidate:null};if(!exists){waitingItems.push(w);recordShared('已登记等待对方回复')}$('sheet').close();open('wait',w.id);if(exists)notice('已有相同跟进，未重复登记')};
+ for(const el of f.querySelectorAll('input'))el.addEventListener('input',()=>el.setCustomValidity(''));
+ $('sheet').showModal();
+}
+function previewNudge(w){
+ const f=$('editor');f.innerHTML=`<div class="sheet-head"><button type="button" class="blue" data-close>关闭</button><h2 id="sheet-title">催办草稿</h2><span></span></div><div class="fields"><p class="field-note">收件人：${esc(w.person)}（示例）</p><label>草稿<textarea rows="4" readonly>${esc(`${w.person}你好，想确认一下「${w.expected}」的进展。方便时请在原线程回复，谢谢。`)}</textarea></label><p class="field-note">未发送。正式发信前要核对发件账号、收件人和内容。</p></div>`;f.onsubmit=e=>e.preventDefault();f.querySelector('[data-close]').onclick=()=>$('sheet').close();$('sheet').showModal();
+}
+function citation(id){const m=messages.find(m=>m.id===id);return row(m.subject,`${m.from} · ${m.excerpt}${m.attachment?' · '+m.attachment:''}`,'message',m.id,mark('mail'))}
+const candidates=(account,attached)=>messages.filter(m=>m.account===account&&['inbox','archive'].includes(m.folder)&&(!attached||m.attachment));
+const weeklyQuestion='周报什么时候交？';
+function findView(){
+ const ask=findMode==='ask',needsModel=ask&&!canUseDemoAI(),disabled=!accounts.length||needsModel;
+ return `<div class="seg" aria-label="检索方式"><button type="button" aria-pressed="${!ask}" ${attr('findMode','sources')}>找原文</button><button type="button" aria-pressed="${ask}" ${attr('findMode','ask')}>问邮件</button></div>`
+ + (needsModel?group(go('model','配置并测试模型后可提问；关键词搜索无需模型',mark('settings'))):!accounts.length?group(go('accounts','添加邮箱并收取邮件后就能检索',mark('mail'))):'')
+ + `<form id="find-form" class="prompt-form"><div class="picker"><label>搜索范围<select id="scope" ${accounts.length?'':'disabled'}>${accounts.length?accounts.map(a=>`<option value="${a.id}" ${scope===a.id?'selected':''}>${esc(a.name)}</option>`).join(''):'<option value="">暂无邮箱</option>'}</select></label>${!ask?`<label class="choice"><input type="checkbox" id="attachment-only" ${attachmentOnly?'checked':''}>只看有附件</label>`:''}</div><div class="search">${icon('search')}<label class="sr-only" for="find-q">${ask?'输入问题':'输入检索关键词'}</label><input type="search" id="find-q" maxlength="160" value="${esc(searchInput)}" placeholder="${ask?'向选定邮箱提问':'关键词、发件人或附件名'}" required ${disabled?'disabled':''}><button type="submit" ${disabled?'disabled':''}>${ask?'提问':'搜索'}</button></div></form><div id="find-results" aria-live="polite"></div>`
+ + (ask&&!disabled?section('试问')+group(isCloud()?row('星桥评审改到几点？',null,'example','review')+row('预算批准了吗？',null,'example','budget'):row(weeklyQuestion,null,'example','weekly')):'')
+ + `<p class="info">${isCloud()?'仅检索所选邮箱已共享的摘录和附件名。问答使用示例规则。':'仅检索此设备的邮件。问答使用示例规则。'}点开引用可核对来源。</p>`;
+}
+function wireFind(){
+ $('find-q').addEventListener('input',e=>{searchInput=e.target.value});
+ $('scope').addEventListener('change',e=>{scope=e.target.value;searchResult=null;renderFindResults()});
+ $('attachment-only')?.addEventListener('change',e=>{attachmentOnly=e.target.checked;searchResult=null;renderFindResults()});
+ $('find-form').addEventListener('submit',e=>{e.preventDefault();runSearch(searchInput)});
+ renderFindResults();
+}
+function runSearch(input){
+ const q=input.trim().toLocaleLowerCase();if(!q||!scope||(findMode==='ask'&&!canUseDemoAI()))return;
+ searchInput=input;const pool=candidates(scope,findMode==='sources'&&attachmentOnly);
+ let ids=[],answer='';
+ if(findMode==='sources'){
+  const terms=q.split(/\s+/);ids=pool.filter(m=>{const hay=[m.from,m.subject,m.excerpt,m.attachment].join(' ').toLocaleLowerCase();return terms.every(t=>hay.includes(t))}).map(m=>m.id);
+ }else{
+  const budget=q.includes('预算'),review=q.includes('星桥')&&q.includes('评审')&&['几点','什么时候','何时','改期','时间'].some(v=>q.includes(v))&&!['为什么','原因','改了几次'].some(v=>q.includes(v));
+  const has=(...ids)=>ids.every(id=>pool.some(m=>m.id===id));
+  if(budget&&!review&&!q.includes('星桥')&&has('budget')){ids=['budget'];answer='示例邮件只确认了个人摄影活动预算 2,000 元获批，不能用于判断工作项目的预算。'}
+  else if(review&&!budget&&has('move','original')){ids=['move','original'];answer='最新邮件说星桥评审改到 16:00；原通知是 14:00，地点仍是青竹会议室。这是邮件结论，日历以你确认的安排为准。'}
+  else if(q.includes('周报')&&['什么时候','何时','几点','截止'].some(v=>q.includes(v))&&has(`incoming-${scope}`)){ids=[`incoming-${scope}`];answer='所选邮箱的示例邮件写明：周三 18:00 前提交周报。'}
+  else{answer='所选邮箱的示例证据不足，无法确认。你可以换个问法或查看原邮件。'}
+ }
+ searchResult={id:searchNonce++,input,mode:findMode,scope,attachmentOnly,ids,answer,count:pool.length};
+ history=[searchResult,...history].slice(0,12);renderFindResults();
+}
+function renderFindResults(){
+ const r=searchResult;if(!r){$('find-results').innerHTML='';return}
+ const title=r.mode==='ask'?'答复':'检索结果';
+ $('find-results').innerHTML=`<div class="feature-head">${section(title)}${button('查看过程','panel','trace')}</div>${r.answer?group(`<p class="empty">${esc(r.answer)}</p>`):''}${r.ids.length?section(r.mode==='ask'?'邮件依据':`${r.ids.length} 条匹配`)+group(r.ids.map(citation).join('')):!r.answer?group(empty('没有找到匹配的邮件。')):''}`;
+}
+function welcomeView(){
+ return `<div class="welcome"><div><div class="cloud-mark">${icon('tasks')}</div><p class="eyeline">知行 · 邮件与日程</p><h1 tabindex="-1">${phoneNumber===1?'欢迎使用知行':'换台设备，接着做'}</h1><p class="welcome-lead">直接在此设备使用。也可以登录，接着处理已经同步的资料。</p><ul class="welcome-list">
+  <li>${icon('mail')}在手机上连接自己的邮箱</li><li>${icon('find')}按需配置自己的模型 API</li><li>${icon('cloud')}需要跨设备时再登录同步</li>
+ </ul></div><div class="welcome-foot"><button type="button" class="welcome-primary" ${attr('useLocal')}>直接在本机使用</button><button type="button" class="welcome-secondary" ${attr('signIn')}>登录示例账号</button><p>交互原型 · 使用合成数据</p></div></div>`;
+}
+function renderDesktop(){
+ const data=cloudWorkspace,deck=data.tasks.find(t=>t.id==='deck'),review=data.events.find(e=>e.id==='review');
+ $('desk-snapshot').innerHTML=statusList([
+  [deck.title,deck.done?'已完成':'待完成'],
+  [review.title,`${dateLabel(review.date)} · ${review.start}`],
+  ['等待对方回复',waitHomeText(data)],
+  ['邮箱配置',data.accounts.map(a=>a.address).join('、')],
+  ['共享邮件',`${analysisCount(data)} 条感知${sharedMailHeaders.size?` · ${sharedMailHeaders.size} 条邮件头`:''}`],
+  ...data.tasks.filter(t=>data.imported.has(t.id)).map(t=>[t.title,t.done?'已完成':'待完成']),
+  ...data.events.filter(e=>data.imported.has(e.id)).map(e=>[e.title,`${dateLabel(e.date)} · ${e.start}`])
+ ]);
+ $('desk-toggle').textContent=deck.done?'从桌面重新打开待办':'从桌面完成待办';
+ $('desk-note').textContent=mode==='local'?'iPhone 正在本机使用。手机上的本机资料不会显示在这里。':lastUpdate||'这里显示同一账号的共享资料。';
+ document.querySelectorAll('.review-actions button').forEach(btn=>{btn.disabled=mode==='welcome'});
+}
+function enterMode(next){
+ mode=next;tab='tasks';stack=[];syncStamp=isCloud()?now():'';
+ // Switch the active phone workspace; the desktop always reads cloudWorkspace.
+ workspace=mode==='local'?localWorkspace:cloudWorkspace;
+ ({messages,tasks,events,accounts,mailFacts,manualFacts,waitingItems,dueKeys}=workspace);
+ ({access:phoneMailAccess,headers:phoneMailHeaders}=deviceMail[mode==='local'?'local':'cloud']);
+ folder='inbox';query='';filter='today';unreadOnly=false;mailSort='smart';mailFilter='all';
+ selected=today;month=today.slice(0,7);findMode='sources';scope=accounts[0]?.id??'';attachmentOnly=false;searchInput='';searchResult=null;history=[];
+ if($('sheet').open)$('sheet').close();
+ hideToast();render();$('phone').querySelector('h1').focus();
+}
+function replacePhone(){
+ phoneNumber++;localWorkspace=createLocalWorkspace();modelConfig=null;reminders=true;noticeUnread=true;
+ for(const {access,headers} of Object.values(deviceMail)){access.clear();headers.clear()}
+ enterMode('welcome');
+}
+function render(){
+ renderDesktop();
+ $('phone').classList.toggle('signed-out',mode==='welcome');
+ $('tabs').hidden=mode==='welcome';
+ if(mode==='welcome'){$('top').innerHTML='';$('tabs').innerHTML='';$('view').innerHTML=welcomeView();$('view').scrollTop=0;return}
+ const d=stack.at(-1);
+ const toolbar=tab==='calendar'?`<span></span>${button('回到今天','today')}`:tab==='mail'?`${button('邮箱','panel','mailboxes')}${button(unreadOnly?'显示全部':'筛选未读','filterMail')}`:tab==='tasks'?`<span></span>${button(isCloud()&&noticeUnread?'通知（1 条未读）':'通知','panel','notifications','bell')}`:tab==='find'?`<span></span>${button('历史','panel','history')}`:'<span></span>';
+ const add=tab==='tasks'?button('新建待办','editTask',undefined,'plus'):tab==='calendar'?button('新建日程','editEvent',undefined,'plus'):'';
+ const sub={tasks:`${dateLabel(today)} · ${weekday(today)} · ${tasks.filter(x=>!x.done&&x.date<=today).length} 件待完成`,mail:isCloud()?'合成演示 · 已同步来源':'本机邮件',calendar:'按日期查找安排',find:'先限定邮箱，再找原文或问问题',settings:'管理邮箱、模型和可选同步'};
+ $('top').innerHTML=d?`<div class="toolbar">${button(stack.length>1?'返回上一页':labels[tab],'back',undefined,'left')}</div><div class="title-row"><h1 tabindex="-1">${esc(d.kind==='panel'?panelName(d.id):detailNames[d.kind])}</h1></div>`:`<div class="toolbar">${toolbar}</div><div class="title-row"><h1 tabindex="-1">${tab==='mail'&&folder!=='inbox'?folders[folder]:labels[tab]}</h1>${add}</div><p class="subtitle">${sub[tab]}</p>`;
+ $('view').innerHTML=d?detailView(d):({tasks:todayView,mail:mailView,calendar:calendarView,find:findView,settings:settingsView})[tab]();
+ $('view').scrollTop=0;
+ $('tabs').innerHTML=Object.entries(labels).map(([id,name])=>`<button type="button" class="tab" ${tab===id?'aria-current="page"':''} ${attr('tab',id)}>${icon(id)}<span>${name}</span></button>`).join('');
+ if(!d&&tab==='mail'){mailRows();$('q').addEventListener('input',e=>{query=e.target.value;mailRows()});$('mail-sort')?.addEventListener('change',e=>{mailSort=e.target.value;mailRows()});$('mail-filter')?.addEventListener('change',e=>{mailFilter=e.target.value;mailRows()})}
+ if(!d&&tab==='find')wireFind();
+}
+function editor(kind,id){const isEvent=kind==='event';const collection=isEvent?events:tasks;const item=collection.find(x=>x.id===id);const label=isEvent?'日程':'待办';const date=item?.date??(isEvent?selected:today);$('editor').innerHTML=`<div class="sheet-head"><button type="button" class="blue" data-close>取消</button><h2 id="sheet-title">${item?'编辑':'新建'}${label}</h2><button class="blue save" type="submit">保存</button></div><div class="fields"><label>标题<input name="title" required maxlength="100" value="${esc(item?.title)}" placeholder="${isEvent?'例如：项目评审':'例如：整理评审材料'}"></label><label>日期<input name="date" type="date" required value="${date}"></label>${isEvent?`<label>开始<input name="start" type="time" required value="${item?.start??'09:00'}"></label><label>结束<input name="end" type="time" required value="${item?.end??'10:00'}"></label><label>地点<input name="location" maxlength="100" value="${esc(item?.location)}" placeholder="选填"></label>`:''}<small>合成演示 · 修改仅留在当前页面。</small></div>`;
+$('editor').querySelector('[data-close]').onclick=()=>$('sheet').close();$('editor').onsubmit=e=>{e.preventDefault();const f=e.currentTarget;const title=f.elements.title;title.setCustomValidity(title.value.trim()?'':'请输入标题');if(isEvent){const end=f.elements.end;end.setCustomValidity(end.value>f.elements.start.value?'':'结束须晚于开始（同一天）')}if(!f.reportValidity())return;const data=Object.fromEntries(new FormData(f));data.title=data.title.trim();if(item)Object.assign(item,data);else collection.push({id:`new-${counter++}`,...data,done:false,personal:true});if(isEvent){selected=data.date;month=selected.slice(0,7)}else if(!item){filter='all'}recordShared(`已保存${label}「${data.title}」`);$('sheet').close();render();notice(`${label}已保存`)};for(const input of $('editor').querySelectorAll('input'))input.addEventListener('input',()=>{$('editor').querySelectorAll('input').forEach(el=>el.setCustomValidity(''))});$('sheet').showModal()}
+document.addEventListener('click',e=>{const target=e.target.closest('[data-action]');if(!target)return;const {action:a,id}=target.dataset;
+if(a==='useLocal')return enterMode('local');
+if(a==='signIn'&&!isCloud())return enterMode('cloud');
+if(a==='desktopToggle'){
+ const task=cloudWorkspace.tasks.find(t=>t.id==='deck');task.done=!task.done;
+ lastUpdate=`桌面：${task.done?'已完成':'重新打开'}「${task.title}」`;
+ if(isCloud()){syncStamp=now();hideToast();render();notice(task.done?'桌面已完成这条待办':'桌面重新打开了这条待办')}else renderDesktop();
+ return;
+}
+if(mode==='welcome')return;
+if(a==='signOut')return enterMode('local');
+if(a==='demoReplace')return replacePhone();
+if(a==='shareLocal'&&isCloud())return reviewLocalShare();
+if(a==='editModel')return editModel();
+if(a==='testModel'&&modelConfig){modelConfig.verified=true;render();notice('示例连接测试通过');return}
+if(a==='removeModel'&&modelConfig){const previous=modelConfig;modelConfig=null;render();notice('已移除模型配置',()=>{modelConfig=previous});return}
+if(a==='demoSetup'){tab='settings';stack=[];open('panel','accounts');$('top').querySelector('h1').focus({preventScroll:true});return}
+if(a==='panel')return open('panel',id);
+if(a==='quickAsk'){findMode='ask';searchResult=null;showTab('find');$('find-q').focus();return}
+if(a==='editPerception')return editPerception(id);
+if(a==='analyze'&&canUseDemoAI()){
+ const m=messages.find(x=>x.id===id);
+ if(m&&!fact(m).summary)Object.assign(mailFacts[id],isCloud()?{category:'通知',priority:'normal',summary:'季宁更新了本周资料目录，按需查看。',reason:'邮件未要求回复，也未指定截止时间。'}:{category:'工作',priority:'high',summary:'周三 18:00 前提交周报。',reason:'邮件给出了明确的截止时间。',todo:true});
+ recordShared('已更新共享邮件感知');render();notice('示例分析已完成，保留人工纠正');return;
+}
+
+if(a==='folder'){folder=id;query='';unreadOnly=false;tab='mail';stack=[];render();return}
+if(a==='moveMail'){const m=messages.find(m=>m.id===id),previous=m.folder;m.folder=previous==='inbox'?'archive':'inbox';stack.pop();render();notice(m.folder==='inbox'?'已恢复到收件箱':'已归档',()=>{m.folder=previous});return}
+if(a==='addAccount')return addAccount(id);
+if(a==='authAccount')return authAccount(id);
+if(a==='demoPull'&&phoneMailAccess.has(id)){
+ const time=now(),subject=isCloud()?'本周工作安排已更新':'周报模板与提交时间';
+ phoneMailHeaders.set(id,{time,subject,from:'周宁'});
+ const mailId=`incoming-${id}`;
+ if(!isCloud()&&!messages.some(m=>m.id===mailId)){
+  messages.push({id:mailId,account:id,folder:'inbox',from:'周宁',time,subject,excerpt:'请在周三 18:00 前提交周报，模板见附件。',attachment:'周报模板.pdf',unread:true});
+  mailFacts[mailId]={received:`${today}T${time}`,thread:mailId};
+ }
+ render();notice(isCloud()?'示例邮件头已保存到本机':'示例邮件已收取，可以在「邮件」查看');return;
+}
+if(a==='demoShare'&&isCloud()&&phoneMailHeaders.has(id)){sharedMailHeaders.set(id,phoneMailHeaders.get(id));recordShared(`已共享 ${accountFor(id).address} 的邮件头`);render();notice('邮件头已同步');return}
+if(a==='wait')return open('wait',id);
+if(a==='addWaiting')return waitingEditor(id);
+if(a==='simulateAck'||a==='simulateReplies'){const w=getWait(id);if(w.status!=='waiting')return;const batch=a==='simulateAck'?receivedFixtures.filter(m=>m.id!=='actual'):receivedFixtures;const possible=batch.find(m=>m.account===w.account&&m.thread===w.thread&&m.type==='delivery'&&w.person==='林然'&&w.expected==='星桥评审材料完整版'&&!w.excluded.includes(m.id));if(possible){w.candidate=possible.id;w.status='review';recordShared('一条候选回复待核实');hideToast();render()}else notice('没有新的候选回复');return}
+if(a==='simulateDue'){const w=getWait(id);if(!openWait(w))return;const key=checkKey(w);if(dueKeys.has(key)){notice('该检查日已提醒，不重复生成');return}dueKeys.add(key);recordShared('已记录跟进检查提醒');render();notice('已记录一次检查提醒');return}
+if(a==='acceptWait'||a==='rejectWait'){const w=getWait(id);if(w.status!=='review'||!w.candidate)return;if(a==='acceptWait'){w.status='received'}else{w.excluded.push(w.candidate);w.candidate=null;w.status='waiting'}recordShared(a==='acceptWait'?'已确认收到材料':'已排除候选回复');render();return}
+if(a==='cancelWait'){const w=getWait(id);if(openWait(w)){const old=w.status;w.status='cancelled';recordShared('已取消跟进');render();notice('跟进已取消',()=>{w.status=old;recordShared('已恢复跟进')})}return}
+if(a==='waitDraft')return previewNudge(getWait(id));
+if(a==='toggleFollowup'){workspace.followupDone=!workspace.followupDone;render();return}
+if(a==='toggleReminders'){reminders=!reminders;render();return}
+if(a==='readNotice'){noticeUnread=false;return workspace.proposal==='pending'?open('proposal'):open('event','review')}
+if(a==='findMode'){findMode=id;searchResult=null;render();return}
+if(a==='example'){searchInput=id==='review'?'星桥评审改到几点？':id==='budget'?'预算批准了吗？':weeklyQuestion;$('find-q').value=searchInput;return runSearch(searchInput)}
+if(a==='restoreSearch'){const h=history.find(h=>h.id===Number(id));if(h){({mode:findMode,input:searchInput,scope,attachmentOnly}=h);searchResult=h;tab='find';stack=[];render()}return}
+if(a==='tab')return showTab(id);if(a==='back'){stack.pop();render();return}if(a==='filter'){filter=id;hideToast();render();return}if(a==='filterMail'){unreadOnly=!unreadOnly;render();return}if(a==='message'){messages.find(m=>m.id===id).unread=false;open(a,id);return}if(['task','event','proposal'].includes(a))return open(a,id);if(a==='toggleTask'){const task=tasks.find(x=>x.id===id);const prev=task.done;task.done=!prev;recordShared(`${task.done?'已完成':'重新打开'}「${task.title}」`);render();notice(task.done?'待办已完成':'已重新打开待办',()=>{task.done=prev;recordShared('已撤销待办变更')});return}if(a==='decide'){const event=events.find(x=>x.id==='review');const old={...event};if(id==='accept')Object.assign(event,{start:'16:00',end:'17:00',source:'move'});workspace.proposal=id;recordShared(id==='accept'?'已确认评审改期':'已保留评审原安排');stack.pop();render();notice(id==='accept'?'日程已改到 16:00':'已保留原安排',()=>{workspace.proposal='pending';Object.assign(event,old);recordShared('已撤销日程变更')});return}if(a==='day'){selected=id;render();return}if(a==='today'){selected=today;month=today.slice(0,7);render();return}if(a==='month'){const [y,m]=month.split('-').map(Number);const dt=new Date(y,m-1+Number(id),1);month=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;selected=`${month}-01`;render();return}if(a==='editEvent'||a==='editTask')editor(a==='editEvent'?'event':'task',id)});
+$('signals').innerHTML=icon('wifi')+icon('battery');
+$('desk-icon').innerHTML=icon('tasks');
+render();
+</script>
+</body></html>

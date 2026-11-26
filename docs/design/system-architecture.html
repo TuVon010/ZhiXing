@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知行 · 系统架构图</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f4;--paper:#fff;--ink:#142720;--muted:#455b50;--border:#dce5df;--green:#167259;--mint:#e5f3eb;--blue:#295c98;--sky:#edf5ff;--violet:#685299;--lilac:#f2edfc;--orange:#8b571c;--sand:#fff6e7;--radius:23px;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}h1,h2,h3,p{margin:0}a{color:var(--green);text-underline-offset:.2em}a:hover{text-decoration-thickness:2px}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid #367dc5;outline-offset:3px}code,.mono{font: .9em/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.wrap{width:min(1300px,calc(100% - 56px));margin:auto}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px}.brand{display:flex;gap:10px;align-items:center;color:var(--ink);text-decoration:none;font-weight:750;letter-spacing:.04em}.mark{display:grid;place-items:center;width:32px;height:32px;background:#165a48;color:#fff;border-radius:10px}.mark svg{width:18px;height:18px}.mast nav{display:flex;align-items:center;gap:22px;font-size:.87rem}.mast nav a{color:var(--muted);text-decoration:none}.mast nav a:hover{text-decoration:underline}
+.hero{position:relative;overflow:hidden;padding:clamp(24px,5vw,50px) clamp(22px,5vw,54px);display:grid;grid-template-columns:1fr minmax(235px,29%);align-items:center;gap:24px;isolation:isolate;color:#f6fff9;background:radial-gradient(ellipse at 86% -5%,#286554,transparent 66%),#12342c;border-radius:var(--radius)}.hero:before{content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent 29px,#d7ffe112 30px,#d7ffe112 31px),repeating-linear-gradient(0deg,transparent 0,transparent 29px,#d7ffe112 30px,#d7ffe112 31px);mask-image:linear-gradient(105deg,transparent 38%,#000)}.eyebrow{font-size:.75rem;letter-spacing:.12em;font-weight:750;color:#bbdfcd}.hero h1{font-size:clamp(2.1rem,4.75vw,4.05rem);line-height:1.12;letter-spacing:-.05em;margin:8px 0 14px}.hero p{max-width:660px;color:#e7f5ed;font-size:clamp(.91rem,1.45vw,1.055rem)}.hero .tag{margin-top:18px;padding:4px 10px;border:1px solid #a8d9c776;border-radius:24px;display:inline-block;color:#ebfbf2;font-size:.75rem}.hero-path{list-style:none;padding:4px 0 4px 20px;margin:0;border-left:1px solid #a8d9c768;display:grid;gap:10px;font-size:.88rem}.hero-path li{display:flex;align-items:baseline;gap:10px;color:#effcf4}.hero-path span{color:#b4dac6;font: .75rem ui-monospace,monospace}
+main{padding:24px 0 35px}.diagram,.block{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius)}.intro{padding:23px 23px 12px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}.intro h2,.block h2{font-size:1.27rem;font-weight:750;line-height:1.35;letter-spacing:-.016em}.intro p,.block .desc{font-size:.86rem;color:var(--muted);margin-top:5px}.legend{display:flex;flex-wrap:wrap;gap:7px 16px;color:var(--muted);font-size:.76rem}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:20px;border-top:2px solid var(--green)}.legend .dashed{border-top-style:dashed;border-color:var(--orange)}
+.tabs{display:flex;flex-wrap:wrap;gap:7px;padding:0 23px 15px}.tabs button{border:1px solid var(--border);border-radius:100px;padding:6px 13px;background:#fff;color:var(--muted);font-size:.85rem;font-weight:650}.tabs button:hover{background:#f2f7f4}.tabs button[aria-selected="true"]{background:#194f40;color:#fff;border-color:#194f40}.hint{display:none;color:var(--muted);font-size:.76rem;padding:0 23px 9px}
+.viewport{margin:0 14px;border:1px solid #e3ebe6;border-radius:17px;background:#f8faf8;overflow:auto;overscroll-behavior-x:contain}.map{position:relative;min-width:1040px;aspect-ratio:1160 / 646;background-image:radial-gradient(#9cb7a74d 1px,transparent 1px);background-size:16px 16px}.placed{position:absolute;left:calc(var(--x) * 100% / 1160);top:calc(var(--y) * 100% / 646);width:calc(var(--w) * 100% / 1160);height:calc(var(--h) * 100% / 646)}.lane{border:1px solid var(--line);border-radius:16px;background:var(--wash)}.mac{--line:#cce3d7;--wash:#edf7f0dd;--accent:var(--green)}.phone{--line:#cfdfef;--wash:#edf5fddd;--accent:var(--blue)}.sync{--line:#e0d7ef;--wash:#f5f0ffdd;--accent:var(--violet)}.external{--line:#f0dfbe;--wash:var(--sand);--accent:var(--orange)}.lane-label{position:absolute;top:11px;left:17px;display:flex;align-items:center;gap:7px;font-weight:750;color:var(--accent);font-size:.83rem;letter-spacing:.018em}.lane-label b{width:6px;height:6px;border-radius:50%;background:currentColor}.external-label{position:absolute;left:3.62%;top:2.3%;color:var(--orange);font-size:.73rem;font-weight:750;letter-spacing:.06em}.node{background:white;text-align:left;border:1px solid var(--line);border-radius:13px;padding:9px 12px;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;gap:3px;color:var(--ink);box-shadow:0 2px 6px #10352409;transition:box-shadow .18s,border-color .18s,background .18s}.node.external{background:#fffcf4;padding:4px 10px;gap:1px}.node:hover,.node[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--wash),0 3px 12px #12382b1a}.node.is-relevant{border-color:var(--accent)}.node.is-muted{background:#fafbfa;box-shadow:none;border-color:#dce4df}.node.is-muted b,.node.is-muted small,.node.is-muted .node-type{color:#53665c}.node .node-type{color:var(--accent);font-weight:700;font-size:.66rem;letter-spacing:.05em}.node b{display:block;font-size:.91rem;line-height:1.32}.node small{display:block;color:var(--muted);font-size:.76rem;line-height:1.42}.edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.edge{color:var(--green)}.edge.direct{color:var(--blue)}.edge.share{color:var(--violet)}.edge.optional{color:var(--orange)}.edge path{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round}.edge.dash path{stroke-dasharray:5 4}.edge text{font-size:11.4px;font-weight:720;fill:currentColor;paint-order:stroke;stroke:#f9fbf9;stroke-width:4px;stroke-linejoin:round}.edge.is-muted{opacity:.15}
+.explain{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(245px,1fr);gap:12px;padding:14px}.panel{padding:15px 17px 16px;border:1px solid var(--border);border-radius:15px;min-width:0}.panel h3{font-size:1rem;line-height:1.36;margin-bottom:6px}.panel p,.panel li{color:var(--muted);font-size:.84rem}.panel ol{margin:9px 0 0;padding-left:23px}.panel li+li{margin-top:5px}.panel li::marker{font-weight:700;color:var(--green)}.panel a{display:inline-block;margin-top:8px;font-size:.79rem}.panel-alt{background:#f5f9f6}.panel-alt b{color:var(--ink)}
+.below{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:16px;align-items:start}.block{padding:19px 21px}.table-wrap{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:.84rem;text-align:left}th,td{padding:9px 8px;vertical-align:top;border-bottom:1px solid #e5eee8}thead th{background:#f3f7f4;color:var(--muted);font-size:.74rem;letter-spacing:.04em}tbody th{min-width:104px;font-weight:730}tbody tr:last-child>*{border-bottom:0}td{color:var(--muted)}.stages{margin-top:12px;display:grid;gap:10px}.stage{border:1px solid var(--border);border-radius:12px;padding:10px 11px}.stage h3{font-size:.86rem}.stage p{font-size:.8rem;color:var(--muted);margin-top:3px}.pill{display:inline-block;border-radius:20px;padding:1px 8px;margin-right:4px;background:var(--mint);color:#185a45;font-size:.68rem;font-weight:750;vertical-align:1px;white-space:nowrap}.pill.pending{background:var(--sand);color:#74511b}.pill.future{background:var(--lilac);color:#52407d}.foot{padding:15px 0 9px;color:var(--muted);font-size:.8rem;display:flex;flex-wrap:wrap;gap:8px 16px}.foot a{font-weight:650}
+@media(max-width:1130px){.hint{display:block}}@media(max-width:780px){.wrap{width:calc(100% - 26px)}.mast{min-height:57px}.mast nav{gap:12px;font-size:.79rem}.hero{grid-template-columns:1fr;gap:16px}.hero-path{padding:0;border-left:0;grid-template-columns:repeat(3,1fr);font-size:.78rem;gap:8px}.hero-path li{gap:5px}.hero h1{letter-spacing:-.035em}main{padding-top:14px}.explain,.below{grid-template-columns:1fr}.intro,.tabs,.hint{padding-left:15px;padding-right:15px}.viewport{margin:0 8px}.explain{padding:10px 8px 8px}.block{padding:16px 14px}.below{gap:12px;margin-top:12px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+[hidden]{display:none!important}
+.target-view{padding:0 14px 14px}.target-lead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:4px 9px 14px}.target-lead h3{font-size:1.15rem;line-height:1.4}.target-lead p{color:var(--muted);font-size:.83rem;margin-top:5px}.target-lead a{font-size:.82rem;font-weight:650}.target-split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.target-map{display:grid;align-content:start;padding:clamp(12px,2.4vw,24px);border:1px solid #e3ebe6;border-radius:17px;background:radial-gradient(#9cb7a74d 1px,transparent 1px) 0 0/16px 16px,#f8faf8}.target-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.target-branch{display:flex;min-width:0;flex-direction:column}.target-branch .target-node{flex:1}.target-node{text-align:left;color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:10px 13px;background:#fff;min-width:0;min-height:68px;overflow-wrap:anywhere}.target-node:hover,.target-node[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.target-node span{display:block;color:var(--accent);font-size:.68rem;font-weight:750}.target-node b{display:block;font-size:.94rem;line-height:1.35;margin:2px 0 4px}.target-node small{display:block;color:var(--muted);font-size:.77rem;line-height:1.4}.target-api{text-align:center;background:#e9f4ed}.target-path{display:flex;justify-content:center;align-items:center;gap:6px;min-height:35px;padding:4px 0;color:var(--muted);font-size:.73rem;font-weight:650;text-align:center}.target-path span{color:var(--green);font-size:1.02rem}.target-wire{margin-top:11px;padding:7px 9px;border-radius:9px;background:#fff7e9;color:#704c22;text-align:center;font-size:.76rem}.target-side{display:grid;gap:10px;align-content:start}.target-modes{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.target-modes button{padding:5px 11px;border:1px solid var(--border);border-radius:100px;background:#fff;color:var(--muted);font-size:.78rem;font-weight:700;min-height:36px}.target-modes button[aria-pressed="true"]{background:#194f40;border-color:#194f40;color:#fff}.target-facts{margin:0}.target-facts div{border-top:1px solid var(--border);padding:6px 0}.target-facts div:last-child{padding-bottom:0}.target-facts dt{font-size:.78rem;font-weight:750}.target-facts dd{margin:2px 0 0;color:var(--muted);font-size:.79rem}.target-stages{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+@media(max-width:780px){.target-view{padding:0 8px 8px}.target-split{grid-template-columns:1fr}.target-lead{padding:4px 6px 10px}.target-map{padding:11px}.target-stages{grid-template-columns:1fr}}@media(max-width:400px){.target-node{padding:7px 8px}.target-pair{gap:7px}.target-node b{font-size:.86rem}.target-path{font-size:.69rem}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="mast"><a href="#top" class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></span>知行 ZhiXing</a><nav aria-label="页面导航"><a href="#topology">系统总图</a><a id="boundary-link" href="#boundary">数据与部署</a></nav></div>
+  <div class="hero" id="top">
+    <div><div class="eyebrow">系统地图</div><h1>知行 · 系统架构</h1><p>看知行目前如何收信、分析和同步，也可以切换到「目标方案」，查看桌面和 iPhone 怎样共用功能与邮箱配置。</p><span class="tag">当前实现与后续方案 · 单文件 HTML</span></div>
+    <ol class="hero-path"><li><span>01</span>Mac 桌面 Agent</li><li><span>02</span>iPhone 客户端</li><li><span>03</span>独立同步服务</li></ol>
+  </div>
+</header>
+<main class="wrap">
+<section class="diagram" id="topology" aria-labelledby="topology-title">
+  <div class="intro"><div><h2 id="topology-title">系统总图</h2><p id="topology-desc">切换链路会高亮相关模块；点卡片看职责和代码入口。</p></div><div class="legend" id="current-legend" aria-label="图例"><span><i></i>当前链路</span><span><i class="dashed"></i>可选或手动触发</span></div></div>
+  <div class="tabs" role="tablist" aria-label="架构视图">
+    <button id="tab-all" role="tab" type="button" aria-controls="flow-panel" aria-selected="true" data-view="all">全局总览</button>
+    <button id="tab-mobile" role="tab" type="button" aria-controls="flow-panel" aria-selected="false" tabindex="-1" data-view="mobile">手机收件</button>
+    <button id="tab-agent" role="tab" type="button" aria-controls="flow-panel" aria-selected="false" tabindex="-1" data-view="agent">桌面感知与 RAG</button>
+    <button id="tab-sync" role="tab" type="button" aria-controls="flow-panel" aria-selected="false" tabindex="-1" data-view="sync">跨设备同步</button>
+    <button id="tab-target" role="tab" type="button" aria-controls="target-view" aria-selected="false" tabindex="-1" data-view="target">目标方案</button>
+  </div>
+  <p class="hint" id="current-hint">屏幕较窄时可左右滑动查看总图，下方有当前链路的步骤。</p>
+  <div class="viewport" id="current-map" tabindex="0" role="region" aria-label="系统拓扑图，可横向滚动">
+    <div class="map" id="map">
+      <div class="external-label">外部依赖</div>
+      <div class="placed lane mac" style="--x:18;--y:143;--w:420;--h:492"><div class="lane-label"><b aria-hidden="true"></b>01 · Mac 桌面</div></div>
+      <div class="placed lane phone" style="--x:481;--y:143;--w:241;--h:430"><div class="lane-label"><b aria-hidden="true"></b>02 · iPhone</div></div>
+      <div class="placed lane sync" style="--x:763;--y:143;--w:378;--h:430"><div class="lane-label"><b aria-hidden="true"></b>03 · 独立同步服务</div></div>
+      <svg class="edges" viewBox="0 0 1160 646" aria-hidden="true">
+        <defs>
+          <marker id="arrow-green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" style="stroke:#167259;fill:none;stroke-width:1.35"/></marker>
+          <marker id="arrow-blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" style="stroke:#295c98;fill:none;stroke-width:1.35"/></marker>
+          <marker id="arrow-purple" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" style="stroke:#685299;fill:none;stroke-width:1.35"/></marker>
+          <marker id="arrow-orange" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" style="stroke:#8b571c;fill:none;stroke-width:1.35"/></marker>
+        </defs>
+        <g class="edge optional dash" data-views="agent"><path d="M332 214 V72 H258" marker-end="url(#arrow-orange)"/><text x="341" y="112">按配置调用</text></g>
+        <g class="edge" data-views="agent"><path d="M419 252 H458 V72 H494" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)"/><text x="449" y="132" text-anchor="end">收件 / 确认后发送</text></g>
+        <g class="edge direct" data-views="mobile"><path d="M615 199 V104" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)"/><text x="626" y="125">直接 TLS</text></g>
+        <g class="edge" data-views="agent"><path d="M127 267 V309" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)"/><text x="139" y="293">/api</text></g>
+        <g class="edge" data-views="agent"><path d="M127 408 V458" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)"/><text x="139" y="438">查询 / 入队</text></g>
+        <g class="edge" data-views="agent"><path d="M334 394 V458" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)"/><text x="345" y="431">执行 / 写结果</text></g>
+        <g class="edge optional dash" data-views="sync"><path d="M125 548 V572" marker-end="url(#arrow-orange)"/><text x="136" y="565">按邮箱只读</text></g>
+        <g class="edge share dash" data-views="sync"><path d="M419 599 H747 V293 H782" marker-end="url(#arrow-purple)"/><text x="593" y="590" text-anchor="middle">显式导出 · 摘录和感知可选</text></g>
+        <g class="edge share" data-views="mobile sync"><path d="M703 238 H782" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)"/><text x="742" y="229" text-anchor="middle">/v1 同步</text></g>
+        <g class="edge direct" data-views="mobile sync"><path d="M593 329 V420" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)"/><text x="603" y="378">本机读写</text></g>
+        <g class="edge share" data-views="mobile sync"><path d="M942 329 V420" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)"/><text x="952" y="378">共享记录 / 变更序号</text></g>
+      </svg>
+    </div>
+  </div>
+  <div class="explain" id="current-explain">
+    <div class="panel" role="tabpanel" id="flow-panel" aria-labelledby="tab-all" tabindex="0"><h3 id="flow-title">从左到右，三块各自负责什么？</h3><p id="flow-desc">两端分别连接邮箱服务商；同步服务连接自己的数据库。</p><ol id="flow-steps"></ol></div>
+    <aside class="panel panel-alt" aria-live="polite" aria-atomic="true"><h3 id="node-title">理解这张图的关键</h3><p id="node-detail">桌面 SQLite 和同步数据库是两套库。手机能同步已共享的数据，也可以绕过 Mac 直接读取邮件头。</p><a id="node-link" href="../ARCHITECTURE.md">阅读桌面架构文档 ↗</a></aside>
+  </div>
+  <section class="target-view" id="target-view" role="tabpanel" aria-labelledby="tab-target" tabindex="0" hidden>
+    <div class="target-lead" id="target"><div><h3><span class="pill future">尚未实现</span> 本机可独立使用，云端按需同步</h3><p>App 可直接配置邮箱和模型。需要跨设备时登录，自动恢复已同步资料。</p></div><a href="CROSS_DEVICE_MAIL_ARCHITECTURE.md">阅读完整提案 ↗</a></div>
+    <div class="target-split">
+      <div class="target-map" role="group" aria-label="目标拓扑：App 可独立使用本机资料库，登录后连接共享 API">
+        <div class="target-pair">
+          <button type="button" class="target-node mac" data-target-node="desktop" aria-pressed="false"><span>客户端 · React</span><b>桌面工作台</b><small>多栏详情、快捷键、批量操作</small></button>
+          <button type="button" class="target-node phone" data-target-node="iphone" aria-pressed="false"><span>客户端 · SwiftUI</span><b>iPhone App</b><small>今天、邮件、日历、检索、设置</small></button>
+        </div>
+        <div class="target-path"><span aria-hidden="true">↕</span> 无需账号 · 直接使用</div>
+        <button type="button" class="target-node target-api phone" data-target-node="device" aria-pressed="false"><span>每台设备自己的资料</span><b>本机工作区</b><small>本机待办、日程和邮件缓存；直接连接自己的邮箱和模型 API</small></button>
+        <div class="target-path"><span aria-hidden="true">↕</span> 可选登录 · 本机资料由用户选择后同步</div>
+        <button type="button" class="target-node target-api mac" data-target-node="api" aria-pressed="false"><span>两端共用 · 登录、设备与权限</span><b>共享业务 API</b><small>恢复已共享结果、双向同步工作事项与邮箱配置</small></button>
+        <div class="target-pair">
+          <div class="target-branch"><div class="target-path"><span aria-hidden="true">↕</span> 保存状态、同步变更</div>
+            <button type="button" class="target-node sync" data-target-node="data" aria-pressed="false"><span>共享记录 · 可放在云端</span><b>工作区数据库</b><small>邮箱配置、已共享结果、版本和变更</small></button>
+          </div>
+          <div class="target-branch"><div class="target-path"><span aria-hidden="true">↕</span> 分派任务、读取结果</div>
+            <button type="button" class="target-node external" data-target-node="worker" aria-pressed="true"><span>每邮箱一个执行方</span><b id="target-worker-title">Mac 或自托管 Worker</b><small id="target-worker-summary">在自己的环境收件、分析、检索与发送</small></button>
+          </div>
+        </div>
+        <p class="target-wire">执行节点连接邮箱服务商，用授权范围内的邮件更新索引与感知。</p>
+      </div>
+      <div class="target-side">
+        <div class="panel"><h3>可选的常驻邮件处理</h3><p>本机直连无需设置下面的节点。需要退出 App 后继续处理时，再选择运行位置。</p>
+          <div class="target-modes" role="group" aria-label="邮箱处理模式">
+            <button type="button" data-mode="local" aria-pressed="true">本地 / 自托管</button>
+            <button type="button" data-mode="hosted" aria-pressed="false">知行托管</button>
+          </div>
+          <dl class="target-facts" aria-live="polite" aria-atomic="true">
+            <div><dt>手机首次连邮箱</dt><dd id="target-connect">在手机添加账号，通过已配对的节点验证。暂时连不上就先保存配置。</dd></div>
+            <div><dt>邮箱凭证</dt><dd id="target-credential">由自有执行节点保管，云端同步列表和参数。</dd></div>
+            <div><dt>Mac 关机</dt><dd id="target-offline">若 Mac 是执行节点，新收件和问答等待它上线。同步服务在线时，已共享的记录仍可读改。</dd></div>
+            <div><dt>换 iPhone</dt><dd id="target-restore">登录恢复配置和结果；执行节点未更换时，不必在手机重填邮箱授权。</dd></div>
+          </dl>
+        </div>
+        <aside class="panel panel-alt" aria-live="polite" aria-atomic="true"><h3 id="target-node-title">Mac 或自托管 Worker</h3><p id="target-node-detail">复用桌面 Worker。用 Mac 开发或自有常驻服务器运行，按邮箱边界执行收件、感知、问答和确认后的发信。</p></aside>
+      </div>
+    </div>
+    <div class="target-stages" id="target-boundary" aria-label="目标方案实施顺序">
+      <div class="stage"><h3>01 · 本机独立可用</h3><p>不登录即可在手机创建事项，直连邮箱和自己的模型，按关键词或引用找邮件。</p></div>
+      <div class="stage"><h3>02 · 添加可选同步</h3><p>登录后恢复已有资料；本机记录经选择才加入云端，随后双端同步。</p></div>
+      <div class="stage"><h3>03 · 按需运行常驻服务</h3><p>私有服务器也能持续执行；知行托管须单独授权并提供解绑。</p></div>
+    </div>
+  </section>
+  <noscript><p class="panel">开启 JavaScript 可查看和筛选拓扑节点。下面的边界与部署表不需要脚本。</p></noscript>
+</section>
+<div class="below" id="boundary">
+  <section class="block" aria-labelledby="data-title"><h2 id="data-title">数据存在哪里？</h2><p class="desc">邮箱授权和知行工作区配对分别管理。</p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">数据</th><th scope="col">保存位置与同步规则</th></tr></thead><tbody>
+      <tr><th scope="row">邮箱授权码</th><td>Mac 钥匙串（Windows 版使用 DPAPI）、iPhone 本机钥匙串，各自授权。同步 API 不接收邮箱密码；换机需重新授权。</td></tr>
+      <tr><th scope="row">邮箱连接参数</th><td>邮箱地址、服务商、IMAP/SMTP 主机、端口和加密模式可以同步；参数本身不能代替设备授权。</td></tr>
+      <tr><th scope="row">原文、附件、索引</th><td>完整内容和索引留在桌面存储。手机目前读取最近 20 封邮件头，先留本机，用户确认共享后再同步。</td></tr>
+      <tr><th scope="row">摘录与感知结果</th><td>Mac 可以手动导出现有的短摘录、摘要、分类、优先级、理由及人工纠正状态；同步后另一设备直接读取结果。</td></tr>
+      <tr><th scope="row">日程、待办、跟进</th><td>同步库保存已共享数据和版本，设备各自留缓存。手机改动可跨已配对设备同步，旧桌面数据库目前无写回链路。</td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="block" aria-labelledby="status-title"><h2 id="status-title">当前运行边界</h2><p class="desc">按代码、已验证的路径和待交付能力区分。</p><div class="stages">
+      <div class="stage"><h3><span class="pill">本机可跑</span>两个独立服务</h3><p>桌面 Web/API 默认 <code>127.0.0.1:8000</code>，另起 Python Worker。同步 API 默认 <code>127.0.0.1:8765</code>，使用独立 SQLite，演示数据不读真实邮箱。</p></div>
+      <div class="stage"><h3><span class="pill">已联调</span>iOS 同步协议</h3><p>有 iOS 17+ SwiftUI 工程；已用 Mac 命令行验证 Swift 与同步 API 的配对、快照、增量和撤销。iPhone 模拟器和真实邮箱收发链路仍需验收。</p></div>
+      <div class="stage"><h3><span class="pill pending">已有配置</span>Docker Compose + PostgreSQL</h3><p>同步服务有容器入口和 PostgreSQL 配置，尚未验收容器运行。真机连接同步服务需要可访问、证书受信任的 HTTPS 地址。</p></div>
+      <div class="stage"><h3><span class="pill future">后续</span>生产账号、后台收取与上线</h3><p>现用工作区配对码，不是完整用户注册登录；公网部署、APNs、自动识别实质回复和手机端全文 RAG 尚未接入。K8s 不在当前运行链路。</p></div>
+    </div></section>
+</div>
+<footer class="foot"><span>继续查看：</span><a href="CROSS_DEVICE_MAIL_ARCHITECTURE.md">跨端功能与邮箱上云提案</a><a href="ios-agenda-preview.html">手机交互原型</a><a href="../IOS_DEVELOPMENT.md">iOS / 同步服务联调指南</a><a href="../ARCHITECTURE.md">桌面 Agent 架构说明</a><a href="../WORKSPACE_GUIDE.md">代码导航与调试</a></footer>
+</main>
+<script>
+'use strict';
+const map = document.getElementById('map');
+const nodes = [
+  {id:'model', theme:'external', box:[42,36,216,68], type:'可选外部调用', title:'配置的模型服务', short:'感知与 Agent 推理', views:['agent'],
+    detail:'真实模型模式下，桌面 Agent 才会把本轮需要的邮件片段与上下文发给配置的模型服务。向量检索走桌面的本地索引。同步服务不会调用模型。', link:'../../backend/app/agent/model_client.py', file:'agent/model_client.py'},
+  {id:'provider', theme:'external', box:[494,36,223,68], type:'业务外部系统', title:'邮箱服务商', short:'QQ / 163 / 通用邮箱', views:['mobile','agent'],
+    detail:'桌面 Worker 与手机分别直连邮箱服务商。桌面负责完整收件和确认后发送；手机当前只用直接 TLS，读取邮件头，SMTP 测试只验证授权。', link:'../../backend/app/modules/mail/ingestion.py', file:'mail/ingestion.py'},
+  {id:'web', theme:'mac', box:[37,190,180,77], type:'React / TypeScript', title:'桌面网页工作台', short:'邮件 · 日程 · Agent', views:['agent'],
+    detail:'浏览器通过同源 /api 与桌面服务交互。默认本机运行，包含工作台、过滤与附件、Agent 问答、草稿和 Trace 等页面。', link:'../../frontend/src/app/MailApp.tsx', file:'frontend/src/app/MailApp.tsx'},
+  {id:'desktop-api', theme:'mac', box:[37,309,180,99], type:'FastAPI', title:'桌面 API', short:'请求校验 · 读写业务 · 任务入队', views:['agent'],
+    detail:'HTTP 路由负责校验输入、读写桌面工作区以及写入持久任务队列。构建后的 React 页面也可由这个进程提供；后台任务由独立 Worker 执行。', link:'../../backend/app/main.py', file:'backend/app/main.py'},
+  {id:'worker', theme:'mac', box:[247,214,172,180], type:'独立 Python 进程', title:'邮件 Worker / Agent', short:'收件与导入\n感知与智能优先级\n混合检索 / 逐步工具调用\n审批与执行账本', views:['agent'],
+    detail:'Worker 从持久队列领取邮件与动作任务。邮箱范围约束检索和工具；Agent 保存工具与运行记录。对外发信走草稿与确认，LangGraph 动作流程保留审批和执行账本。', link:'../../backend/app/workers/mail_jobs.py', file:'workers/mail_jobs.py'},
+  {id:'desktop-store', theme:'mac', box:[37,458,382,90], type:'桌面本地数据', title:'SQLite · 持久队列与全文索引', short:'业务记录 + 本地文件 · 可选 E5 / Qdrant 本地向量索引', views:['agent','sync'],
+    detail:'桌面 SQLite 保存 records、mail_jobs、原文和 FTS5 索引，附件放本机文件。装好 RAG 模型时用 E5 与 Qdrant local 召回，支持融合和可选 MiniLM 重排；缺模型时可降级为关键词。', link:'../../backend/app/modules/mail/retrieval.py', file:'mail/retrieval.py'},
+  {id:'bridge', theme:'mac', box:[37,572,382,52], type:'', title:'Mac 导出适配器', short:'按账号投影 · 手动导出 · 不写回桌面', views:['sync'],
+    detail:'命令行适配器默认只预览，显式发送时可同步非机密邮箱配置、已确认的工作项，以及可选的短摘录和感知。旧网页版库不会被手机改动自动更新。', link:'../../sync_service/export_mac.py', file:'sync_service/export_mac.py'},
+  {id:'iphone', theme:'phone', box:[501,199,202,130], type:'SwiftUI · iOS 17+', title:'知行 iPhone App', short:'今天 · 邮件 · 日历 · 检索 · 设置\n配置邮箱并主动收取邮件头', views:['mobile','sync'],
+    detail:'在设置里保存邮箱配置、验证 IMAP 或测试 SMTP。邮件列表和关键词检索使用本机邮件头与同步摘录；日程、待办和跟进通过同步服务，不需要旧版桌面接口。', link:'../../ios/Sources/ZhiXingApp/ZhiXingApp.swift', file:'iOS/ZhiXingApp.swift'},
+  {id:'ios-store', theme:'phone', box:[501,420,202,106], type:'当前设备', title:'Keychain · JSON 缓存', short:'邮箱授权码、设备会话\n邮件头、快照与待同步操作', views:['mobile','sync'],
+    detail:'钥匙串保护本机的凭证，文件缓存保存已同步记录和本机邮件头；待办、日程等离线操作先入本机队列。收到冲突时先让用户确认。此处不存云端共享的邮箱授权码。', link:'../../ios/Sources/SyncCore/Cache.swift', file:'iOS/SyncCore/Cache.swift'},
+  {id:'sync-api', theme:'sync', box:[782,199,337,130], type:'FastAPI · /v1', title:'同步 API', short:'工作区配对 · 设备会话与撤销\n快照、游标增量、操作去重、版本冲突', views:['mobile','sync'],
+    detail:'每个设备独立会话，访问按工作区隔离。首次拉全量快照，之后按游标拉增量。使用操作 ID 防止重试造成重复写入，以记录版本识别冲突。', link:'../../sync_service/api.py', file:'sync_service/api.py'},
+  {id:'sync-store', theme:'sync', box:[782,420,337,106], type:'独立于桌面库', title:'同步数据库', short:'本机 SQLite / 容器配置 PostgreSQL\n邮箱参数、共享邮件、日程、待办与跟进', views:['mobile','sync'],
+    detail:'持久化共享投影、设备会话、变更日志、操作回执和待核实跟进。没有邮件收取、附件处理、向量索引或模型执行进程。PostgreSQL 容器尚未验收。', link:'../../sync_service/store.py', file:'sync_service/store.py'}
+];
+const flows = {
+  all:{title:'从左到右，三块各自负责什么？', desc:'两端分别连接邮箱服务商；同步服务连接自己的数据库。', steps:['Mac 网页请求桌面 API，Worker 执行收件、索引、感知和 Agent 操作。','iPhone 直接授权和收取邮件头；手机上的关键词检索查本机数据与同步摘录。','同步服务给已配对设备提供共享记录。桌面数据进入同步库需要手动导出。'], aside:'理解这张图的关键', note:'桌面 SQLite 和同步数据库是两套库。Mac 关机时，已配置的手机仍可向邮箱服务商主动取邮件头。', link:'../ARCHITECTURE.md', file:'桌面架构文档'},
+  mobile:{title:'一次手机收件和共享', desc:'邮箱服务商负责邮件连接；知行服务负责存储你明确共享的东西。', steps:['在 App 保存邮箱配置，再输入服务商授权码。手机直接验证 IMAP；SMTP 测试仅验证，不发送。','通过只读 IMAP 取最近 20 封邮件头，授权码进入本机钥匙串，邮件头先存在手机。','点「共享这批邮件头」并确认，才把主题、发件人、时间和关联标识发到同步服务。'], aside:'新设备要做什么？', note:'配对能先拿到邮箱设置和已共享记录。要让这台设备继续收取新邮件，需要在这台设备再填授权码。当前仅支持直接 TLS。', link:'../../ios/Sources/SyncCore/MailConnection.swift', file:'iOS/SyncCore/MailConnection.swift'},
+  agent:{title:'一封邮件怎样变成证据、待办和日程', desc:'感知与检索共用本地邮件资料，执行是单独一层。', steps:['Worker 按邮箱增量收取，去重、关联邮件线程并保存原文；导入和索引走持久队列。','感知负责摘要、分类、优先级、回复需求及行动候选；RAG 按账号范围做 FTS5 与可选的 E5 向量召回，融合后把证据交给 Agent。','动作经过业务校验；对外发信需用户确认草稿。Trace 能查看检索候选、工具结果、模型用量和错误。'], aside:'为什么手机不重新分析？', note:'Mac 已有的感知结果可以随摘录手动上传，手机读结果。完整问答、附件检索和 Trace 调试仍在桌面端。', link:'../../backend/app/modules/mail/perception.py', file:'mail/perception.py'},
+  sync:{title:'换机或离线后怎么对上同一份数据', desc:'配对决定工作区，版本与游标决定同步哪些内容。', steps:['新设备配对后拉快照；后续按变更序号拉取新增或修改的数据。','日程、待办和跟进操作可先留在手机。联网后用稳定操作 ID 和记录版本提交；重试去重，冲突交给用户确认。','Mac 用适配器单向导出；跟进候选由可信适配器提交后待人核实，当前不会自动从新邮件结案。'], aside:'同步成功后，桌面会变吗？', note:'同工作区配对设备会读到同步库的新版本；旧网页继续使用自己的 SQLite。Mac 适配器二次导入也不会覆盖手机已改过的事项。', link:'../../sync_service/api.py', file:'sync_service/api.py'}
+};
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const nodeButtons = new Map();
+const targetModeButtons = [...document.querySelectorAll('[data-mode]')];
+const targetNodeButtons = [...document.querySelectorAll('[data-target-node]')];
+const targetNodes = {
+  desktop:{title:'桌面工作台',detail:'保留本机工作区、多栏视图和快捷键。登录后可访问共享工作区，旧本机资料按需导入。'},
+  iphone:{title:'iPhone App',detail:'无需知行账号即可添加邮箱、配置自己的模型 API、管理本机待办和日程；登录后另行使用云端工作区。'},
+  device:{title:'本机工作区',detail:'无需知行服务。已缓存邮件和本机事项可离线使用；收新邮件和调用在线模型时，App 直接连接各自服务。邮箱授权和模型密钥留在本机钥匙串。'},
+  api:{title:'共享业务 API',detail:'登录时恢复之前同步的资料；首次加入本机记录需勾选确认。同步只处理云端工作区，用记录版本处理并发，下载路径不触发邮件分析。'},
+  data:{title:'工作区数据库',detail:'存邮箱参数、同步范围、分析产物、日程、待办、跟进、草稿和变更版本。服务商仍管理原信；已有分析随同步恢复，普通快照不含凭证。'}
+};
+const targetModes = {
+  local:{title:'Mac 或自托管 Worker',summary:'在自己的环境收件、分析、检索与发送',connect:'在手机添加账号，通过已配对的节点验证。暂时连不上就先保存配置。',credential:'由自有执行节点保管，云端同步列表和参数。',offline:'若 Mac 是执行节点，新收件和问答等待它上线。同步服务在线时，已共享的记录仍可读改；换用私有常驻服务器可持续收件。',restore:'登录恢复配置和结果；执行节点未更换时，不必在手机重填邮箱授权。',detail:'复用桌面 Worker。用 Mac 开发或自有常驻服务器运行，按邮箱边界执行收件、感知、问答和确认后的发信。云端只存用户选择共享的内容。'},
+  hosted:{title:'知行托管 Worker',summary:'经过单独授权，持续收件并维护同一份索引',connect:'在手机选择邮箱和处理范围；优先在邮箱服务商的授权页确认。',credential:'必要的凭证保存在托管凭证库，只有授权的执行程序可以使用。',offline:'常驻 Worker 继续收件、分析并更新索引；两端随时查看同一批结果，前提是托管服务可用、邮箱授权有效。',restore:'登录恢复配置和结果，服务商授权有效时直接使用；失效则引导重连。',detail:'邮箱授权时说明保存的数据范围。一次收件、一次分析，两端共用同一结果；停用托管后停止拉取。服务端可用的凭证不属于端到端加密。'}
+};
+let selectedView = 'all';
+let selectedNode = null;
+let targetMode = 'local';
+let targetNode = 'worker';
+for (const node of nodes) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'placed node ' + node.theme;
+  button.setAttribute('aria-pressed','false');
+  button.dataset.node = node.id;
+  node.box.forEach((value,i) => button.style.setProperty(['--x','--y','--w','--h'][i],value));
+  if (node.type) {
+    const type = document.createElement('span'); type.className = 'node-type'; type.textContent = node.type; button.append(type);
+  }
+  const title = document.createElement('b'); title.textContent = node.title; button.append(title);
+  for (const line of node.short.split('\n')) {
+    const small = document.createElement('small'); small.textContent = line; button.append(small);
+  }
+  button.addEventListener('click',() => {selectedNode = selectedNode === node ? null : node; showDetails();});
+  nodeButtons.set(node.id,button);
+  map.append(button);
+}
+function put(id,text){document.getElementById(id).textContent = text;}
+function showTarget(){
+  const mode = targetModes[targetMode];
+  const node = targetNode === 'worker' ? mode : targetNodes[targetNode];
+  for (const button of targetModeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === targetMode));
+  for (const button of targetNodeButtons) button.setAttribute('aria-pressed', String(button.dataset.targetNode === targetNode));
+  put('target-worker-title',mode.title); put('target-worker-summary',mode.summary);
+  for (const key of ['connect','credential','offline','restore']) put('target-' + key,mode[key]);
+  put('target-node-title',node.title); put('target-node-detail',node.detail);
+}
+for (const button of targetModeButtons) button.addEventListener('click',() => {targetMode = button.dataset.mode; showTarget();});
+for (const button of targetNodeButtons) button.addEventListener('click',() => {targetNode = button.dataset.targetNode; showTarget();});
+function showDetails(){
+  const f = flows[selectedView];
+  const item = selectedNode;
+  const link = document.getElementById('node-link');
+  put('node-title', item ? item.title : f.aside);
+  put('node-detail', item ? item.detail : f.note);
+  link.href = item ? item.link : f.link;
+  link.textContent = (item ? item.file : f.file) + ' ↗';
+  for (const [id,button] of nodeButtons) button.setAttribute('aria-pressed',String(item?.id === id));
+}
+function show(view, scroll = false){
+  selectedView = view; selectedNode = null;
+  for (const tab of tabs){const active = tab.dataset.view === view;tab.setAttribute('aria-selected',String(active));tab.tabIndex = active ? 0 : -1;}
+  const isTarget = view === 'target';
+  for (const id of ['current-map','current-explain','current-hint','current-legend','boundary']) document.getElementById(id).hidden = isTarget;
+  document.getElementById('target-view').hidden = !isTarget;
+  document.getElementById('boundary-link').setAttribute('href',isTarget ? '#target-boundary' : '#boundary');
+  put('topology-desc',isTarget ? '点节点看职责；切换处理模式，对比授权、关机和换机。' : '切换链路会高亮相关模块；点卡片看职责和代码入口。');
+  if (isTarget) {showTarget();return;}
+  const f = flows[view];
+  document.getElementById('flow-panel').setAttribute('aria-labelledby','tab-' + view);
+  put('flow-title',f.title); put('flow-desc',f.desc);
+  const steps = document.getElementById('flow-steps');
+  steps.replaceChildren(...f.steps.map(step => {const li = document.createElement('li');li.textContent = step;return li;}));
+  for (const node of nodes){const button = nodeButtons.get(node.id), relevant = view !== 'all' && node.views.includes(view);button.classList.toggle('is-muted',view !== 'all' && !relevant);button.classList.toggle('is-relevant',relevant);}
+  for (const edge of document.querySelectorAll('.edge')) edge.classList.toggle('is-muted',view !== 'all' && !edge.dataset.views.split(' ').includes(view));
+  showDetails();
+  if (scroll) {
+    const viewport = map.parentElement;
+    if (viewport.scrollWidth > viewport.clientWidth) {
+      const target = {all:0,agent:0,mobile:602,sync:953}[view];
+      viewport.scrollTo({left:target ? target * map.clientWidth / 1160 - viewport.clientWidth / 2 : 0});
+    }
+  }
+}
+tabs.forEach((tab,index) => {
+  tab.addEventListener('click',() => show(tab.dataset.view,true));
+  tab.addEventListener('keydown',event => {
+    const keys = {ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1};
+    if (!(event.key in keys)) return;
+    event.preventDefault();const next=tabs[keys[event.key]];show(next.dataset.view,true);next.focus();
+  });
+});
+function linkedView(){
+  if (['#target','#target-boundary'].includes(location.hash)) return 'target';
+  if (location.hash === '#boundary' && selectedView === 'target') return 'all';
+  return null;
+}
+show(linkedView() ?? 'all');
+window.addEventListener('hashchange',() => {
+  const view = linkedView();
+  if (view && view !== selectedView) {
+    show(view);
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+import Foundation
+
+struct CheckFailed: Error { let line: Int }
+@main struct SyncCoreChecks {
+    static func check(_ condition: Bool, line: Int = #line) throws {
+        if !condition { throw CheckFailed(line: line) }
+    }
+    static func main() async throws {
+        try testDeviceCachePersistsPendingOperationsAndSyncFeed()
+        try testIMAPHeadersAndQuotedCredentials()
+        try testPhoneStorageDoesNotQueueOrReadCloudItems()
+        try testMimeAndKeywordSearch()
+        try testFollowUpRequiresConfirmationAndRemembersRejection()
+        try testAssistantOnlyAcceptsEvidenceInSelectedMail()
+        if let keys = ProcessInfo.processInfo.environment["ZHIXING_CHECK_KEYS"],
+           let url = ProcessInfo.processInfo.environment["ZHIXING_CHECK_URL"],
+           let root = SyncClient.endpoint(url) {
+            try await integration(root: root, keys: URL(fileURLWithPath: keys))
+            print("Swift HTTP 集成通过：配对、读取、增量和撤销。")
+        }
+        print("Swift 本机/同步缓存、邮件解析、关键词排序、回复核实和模型证据检查通过。")
+    }
+    static func integration(root: URL, keys: URL) async throws {
+        let config = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: keys))
+        guard let code = config["pair"] else { throw CheckFailed(line: #line) }
+        let session = try await SyncClient(root: root).pair(code: code, device: "Swift local smoke")
+        let client = SyncClient(root: root, token: session.token)
+        let snapshot = try await client.snapshot()
+        try check(snapshot.mailboxes?.first?.address == "team@example.com")
+        try check(snapshot.clips.contains { $0.priority == .high })
+        let page = try await client.changes(epoch: snapshot.epoch, after: 0)
+        try check(page.cursor >= snapshot.cursor)
+        try check(page.changes.contains { if case .mailbox = $0 { return true }; return false })
+        try await client.revoke(session.deviceId)
+        do { _ = try await client.snapshot(); throw CheckFailed(line: #line) }
+        catch let e as SyncFailure { try check(e.status == 401) }
+    }
+
+    static func testDeviceCachePersistsPendingOperationsAndSyncFeed() throws {
+        var state = LocalState(workspace: "demo")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("cache.json")
+        let item = Item(kind: .todo, title: "检查评审材料", status: .open)
+        state.pending.append(.init(.create, for: item))
+        let changes = Data(#"{"epoch":"Y","cursor":2,"has_more":false,"changes":[{"entity":"mailbox","value":{"address":"team@example.com","id":"mailbox:1","provider":"imap","imap_host":"imap.example.com","imap_port":993,"imap_tls":"tls","smtp_host":"smtp.example.com","smtp_port":465,"smtp_tls":"tls","revision":1}},{"entity":"clip","value":{"id":"mail-1","mailbox_id":"mailbox:1","thread_id":"thread-1","subject":"Test","sender":"Example","excerpt":"Preview","perception_status":"corrected","summary":"摘要","category":"work","priority":"high","needs_reply":true,"read":true,"received_at":"2026-11-24T08:00:00.123Z"}}]}"#.utf8)
+        state.accept(try Wire.decoder().decode(ChangePage.self, from: changes))
+        try state.persist(file)
+        let restored = try LocalState.load(file)
+        try check(restored.cursor == 2)
+        try check(restored.mailboxes.first?.imapPort == 993)
+        try check(restored.clips.first?.perceptionStatus == "corrected")
+        try check(restored.pending.first?.id == state.pending.first?.id)
+        try check(restored.visibleItems.first?.title == "检查评审材料")
+    }
+
+    static func testIMAPHeadersAndQuotedCredentials() throws {
+        let text = "Subject: =?UTF-8?B?5rWL6K+V?=\r\nFrom: Someone <test@example.com>\r\nReferences: <first@example.com>\r\n <last@example.com>\r\n\r\n"
+        let parsed = MailConnection.headers(Data(text.utf8))
+        try check(parsed["subject"] == "测试")
+        try check(parsed["references"] == "<first@example.com> <last@example.com>")
+        try check(MailConnection.capture(#"<[^<>\s]+>"#, in: "<first@example.com> <last@example.com>") == "<first@example.com>")
+        try check(try MailConnection.quoted("xx\"test") == "\"xx\\\"test\"")
+        do { _ = try MailConnection.quoted("test\r\nZ2 NOOP"); throw CheckFailed(line: #line) }
+        catch MailConnectionError.invalidCredentials {}
+        try check(SyncClient.endpoint("http://192.168.1.1:8765") == nil)
+        try check(SyncClient.endpoint("http://127.0.0.1:8765") != nil)
+    }
+}
+
+extension SyncCoreChecks {
+    static func testPhoneStorageDoesNotQueueOrReadCloudItems() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let files = WorkspaceFiles(directory: directory)
+        let service = URL(string: "https://sync.example.com")!
+        let cloud = files.cloud(root: service, workspace: "demo")
+        try check(cloud != files.phone)
+        try check(cloud != files.cloud(root: URL(string: "https://other.example.com")!, workspace: "demo"))
+        var phone = try WorkspaceFiles.load(files.phone, workspace: WorkspaceFiles.phoneID)
+        let todo = Item(kind: .todo, title: "本机事项", status: .open)
+        try phone.applyOnPhone(.init(.create, for: todo))
+        try phone.persist(files.phone)
+        var synced = try WorkspaceFiles.load(cloud, workspace: "demo")
+        try check(synced.visibleItems.isEmpty && synced.pending.isEmpty)
+        synced.pending = [.init(.create, for: Item(kind: .todo, title: "同步事项", status: .open))]
+        try synced.persist(cloud)
+        var restored = try WorkspaceFiles.load(files.phone, workspace: WorkspaceFiles.phoneID)
+        let initial = try require(restored.items.first)
+        try restored.applyOnPhone(.init(.complete, for: initial))
+        try restored.persist(files.phone)
+        do { try restored.applyOnPhone(.init(.complete, for: initial)); throw CheckFailed(line: #line) }
+        catch PhoneWorkspaceError.changedItem {}
+        try FileManager.default.removeItem(at: cloud)
+        let reopened = try WorkspaceFiles.load(files.phone, workspace: WorkspaceFiles.phoneID)
+        try check(reopened.visibleItems.first?.title == todo.title && reopened.visibleItems.first?.status == .done)
+        try check(reopened.pending.isEmpty && reopened.lastSync == nil)
+        do { _ = try WorkspaceFiles.load(files.phone, workspace: "demo"); throw CheckFailed(line: #line) }
+        catch PhoneWorkspaceError.wrongWorkspace {}
+    }
+
+    static func testMimeAndKeywordSearch() throws {
+        let lines = ["Subject: Re: review", "Content-Type: multipart/mixed; boundary=outside", "",
+                     "--outside", "Content-Type: text/plain; name=note.txt", "Content-Disposition: attachment; filename=note.txt", "", "Attachment is not evidence.",
+                     "--outside", "Content-Type: multipart/alternative; boundary=\"inside\"", "",
+                     "--inside", "Content-Type: text/html; charset=UTF-8", "", "<p>HTML copy</p>",
+                     "--inside", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: quoted-printable", "", "Review is at 3=3A30.=\r\n Bring the budget.",
+                     "--inside--", "--outside--", ""]
+        let mail = try require(MailMIME.split(Data(lines.joined(separator: "\r\n").utf8)))
+        let excerpt = MailMIME.preview(mail.body, fields: mail.fields)
+        try check(excerpt == "Review is at 3:30. Bring the budget.")
+        let html = "<head><title>Not content</title></head><p>Budget &amp; review<br>at &#x33;:30</p><script>doNotRun()</script><img src=\"https://tracking.example.com/\">"
+        try check(MailMIME.preview(Data(html.utf8), fields: ["content-type": "text/html"]) == "Budget & review\nat 3:30")
+        var original = clip("one", subject: "Búdget", excerpt: excerpt, time: 100)
+        original.summary = "Invented due date"
+        let other = clip("two", mailbox: "other", subject: "Agenda", excerpt: "Budget discussion", time: 200)
+        try check(MailSearch.results("budget", in: [other, original]).map(\.id) == ["one", "two"])
+        try check(MailSearch.results("budget 3:30", in: [original, other]).map(\.id) == ["one"])
+        try check(MailSearch.results("budget", in: [original, other], mailbox: "other").map(\.id) == ["two"])
+        try check(MailSearch.results("invented", in: [original, other]).isEmpty)
+    }
+
+    static func testFollowUpRequiresConfirmationAndRemembersRejection() throws {
+        var phone = LocalState(workspace: WorkspaceFiles.phoneID)
+        var config = MailboxConfig(); config.preset(.qq); config.address = "sample@qq.com"
+        let saved = try phone.configurePhoneMailbox(config)
+        let mailbox = try require(saved.id)
+        let source = clip("source", mailbox: mailbox, time: 100)
+        let wrongSender = clip("wrong", mailbox: mailbox, sender: "Someone <other@example.com>", time: 150)
+        phone.mergePhoneInbox([source, wrongSender], mailbox: mailbox)
+        var waiting = Item(kind: .waiting, title: "等评审回复", status: .waiting)
+        waiting.person = "reviewer@example.com"; waiting.dueAt = Date(timeIntervalSince1970: 30_000)
+        waiting.sourceId = source.id; waiting.mailboxId = source.mailboxId; waiting.threadId = source.threadId
+        try phone.applyOnPhone(.init(.create, for: waiting))
+        try check(phone.items.first?.status == .waiting)
+        let reply = clip("reply", mailbox: mailbox, time: 200)
+        phone.mergePhoneInbox([reply], mailbox: mailbox)
+        let review = try require(phone.items.first)
+        try check(review.status == .review && review.candidateId == reply.id)
+        try phone.applyOnPhone(.init(.rejectCandidate, for: review))
+        phone.mergePhoneInbox([reply], mailbox: mailbox)
+        try check(phone.items.first?.status == .waiting)
+        let second = clip("second", mailbox: mailbox, time: 300)
+        phone.mergePhoneInbox([second], mailbox: mailbox)
+        let current = try require(phone.items.first)
+        try check(current.status == .review && current.candidateId == second.id)
+        try phone.applyOnPhone(.init(.receive, for: current))
+        phone.mergePhoneInbox([second], mailbox: mailbox)
+        try check(phone.items.first?.status == .received)
+        try phone.editPhonePerception(id: source.id, priority: .high, needsReply: true)
+        phone.mergePhoneInbox([source], mailbox: mailbox)
+        try check(phone.mail.first { $0.id == source.id }?.priority == .high)
+    }
+
+    static func testAssistantOnlyAcceptsEvidenceInSelectedMail() throws {
+        let mail = MailAssistant.Source(clip("source", excerpt: "The review starts at 15:30."))
+        let valid = #"{"answer":"15:30","citations":[{"id":"source","quote":"starts at 15:30"}],"insufficient":false}"#
+        try check(try MailAssistant.validateAnswer(valid, sources: [mail]).citations.first?.id == "source")
+        for reply in [valid.replacingOccurrences(of: "\"source\"", with: "\"unselected\""), valid.replacingOccurrences(of: "starts at 15:30", with: "starts at 12:30")] {
+            do { _ = try MailAssistant.validateAnswer(reply, sources: [mail]); throw CheckFailed(line: #line) }
+            catch MailAssistantError.unsupportedEvidence {}
+        }
+        let refuse = #"{"answer":"Unverified text","citations":[],"insufficient":true}"#
+        let refusal = try MailAssistant.validateAnswer(refuse, sources: [mail])
+        try check(refusal.insufficient && refusal.citations.isEmpty && !refusal.answer.contains("Unverified text"))
+        let profile = try ModelProfile(baseURL: "https://model.example.com/v1/", model: "test-model")
+        try check(profile.endpoint.path == "/v1/chat/completions")
+        try check((try? ModelProfile(baseURL: "https://model.example.com/v1?token=example", model: "test")) == nil)
+        try check((try? ModelProfile(baseURL: "http://model.example.com", model: "test")) == nil)
+    }
+
+    private static func require<T>(_ value: T?, line: Int = #line) throws -> T {
+        guard let value else { throw CheckFailed(line: line) }; return value
+    }
+    private static func clip(_ id: String, mailbox: String = "default", subject: String = "Review", sender: String = "Reviewer <reviewer@example.com>", excerpt: String = "", time: Double = 100) -> Clip {
+        Clip(id: id, mailboxId: mailbox, threadId: "review-thread", subject: subject, sender: sender, excerpt: excerpt, summary: nil,
+             perceptionReason: nil, perceptionStatus: "unprocessed", category: "", priority: nil,
+             needsReply: false, read: true, receivedAt: Date(timeIntervalSince1970: time))
+    }
+}

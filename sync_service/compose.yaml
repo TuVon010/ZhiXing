@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: zhixing
+      POSTGRES_DB: zhixing
+      POSTGRES_PASSWORD: ${ZHIXING_DB_PASSWORD:?provide a random URL-safe database password}
+    volumes:
+      - sync_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, zhixing]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  sync:
+    build: .
+    environment:
+      ZHIXING_SYNC_DB: postgresql+psycopg://zhixing:${ZHIXING_DB_PASSWORD}@db:5432/zhixing
+      ZHIXING_SYNC_WORKSPACES: ${ZHIXING_SYNC_WORKSPACES:?provide private workspace credentials}
+    ports:
+      - 127.0.0.1:8765:8765
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  sync_data:
