@@ -1,5 +1,10 @@
+import { useLayoutEffect, useRef } from "react";
 import { BillingSummary } from "../features/settings/PricingSettings";
 import "../styles/mail.css";
+import "../styles/mobile-web.css";
+import { useSoftKeyboard, useWebLayout } from "./workspace/layout";
+import { LayoutPicker, MobileMailFolders, MobileSettings, MobileTabs, MobileTop, mobileMailPages, mobileTitle } from "./workspace/MobileNavigation";
+import { MobileToday } from "../features/home/MobileToday";
 import { MailTrace } from "../features/activity/MailTrace";
 import { MailActivity } from "../features/activity/MailActivity";
 import { MailCalendar } from "../features/calendar/MailCalendar";
@@ -18,6 +23,8 @@ import { RecordsPage } from "../features/records/RecordsPage";
 import { HomePage } from "../features/home/HomePage";
 export function MailApp({ api }: { api: Api }) {
   const workspace = useMailWorkspace(api);
+  const { mobile, mode, setMode } = useWebLayout();
+  const keyboard = useSoftKeyboard(mobile);
   const {
     page,
     accounts,
@@ -28,7 +35,9 @@ export function MailApp({ api }: { api: Api }) {
     error,
     setError,
     notice,
-    setOpened,
+    opened,
+    closeMail,
+    backFromMail,
     setAccountForm,
     selected,
     setSelected,
@@ -36,8 +45,6 @@ export function MailApp({ api }: { api: Api }) {
     setTurns,
     trace,
     setTrace,
-    imports,
-    memory,
     loadAccounts,
     refresh,
     act,
@@ -65,10 +72,29 @@ export function MailApp({ api }: { api: Api }) {
     ["settings", "设置与计价"],
     ["records", "记录管理"],
   ];
+  const reading = mobile && !!opened && mobileMailPages.includes(page);
+  const title = nav.find(([id]) => id === page)?.[1] ?? "高级设置";
+  const backScroll = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (mobile) window.scrollTo({ top: backScroll.current ?? 0 });
+    backScroll.current = null;
+  }, [page, reading, mobile]);
+  const selectAccount = (id: string) => {
+    setAccount(id);
+    setOffset(0);
+    closeMail();
+    setSession("");
+    setTurns([]);
+    if (id) setSelected([id]);
+  };
+  const accountPicker = <select aria-label="当前邮箱" value={account} onChange={(event) => selectAccount(event.target.value)}>
+    <option value="">统一收件箱</option>
+    {accounts.map((a) => <option key={a.id} value={a.id}>{a.body.name}{a.body.test_account ? "（测试）" : ""}</option>)}
+  </select>;
   return (
     <WorkspaceContext.Provider value={workspace}>
-      <div className="mail-shell">
-        <aside className="mail-sidebar">
+      <div className={`mail-shell ${mobile ? "layout-mobile" : "layout-desktop"}${reading ? " zx-reading" : ""}${keyboard ? " zx-keyboard" : ""}`}>
+        {!mobile && <aside className="mail-sidebar">
           <div className="brand">
             <img src="/zhixing-mark.svg" width="38" alt="知行标志" />
             <div className="brand-name">
@@ -76,7 +102,7 @@ export function MailApp({ api }: { api: Api }) {
             </div>
           </div>
           <p className="mail-subtitle">从邮件中，找到下一步。</p>
-          <nav>
+          <nav aria-label="电脑主导航">
             {[
               ["邮件", ["home", "inbox", "drafts", "archive", "filter", "trash"]],
               [
@@ -98,7 +124,8 @@ export function MailApp({ api }: { api: Api }) {
                   .map(([id, name]) => (
                     <button
                       key={id}
-                      className={page === id ? "selected" : ""}
+                      className={page === id || (page === "web-advanced" && id === "settings") ? "selected" : ""}
+                      aria-current={page === id || (page === "web-advanced" && id === "settings") ? "page" : undefined}
                       onClick={() => navigate(id)}
                     >
                       {name}
@@ -116,42 +143,28 @@ export function MailApp({ api }: { api: Api }) {
             ))}
           </nav>
           <div className="mail-local">● 本地索引 · 人工确认发送</div>
-        </aside>
+        </aside>}
         <main className="mail-main">
-          <header>
+          {mobile ? <MobileTop title={mobileTitle(page, title)} reading={reading} onBack={() => { backScroll.current = backFromMail(); }}>
+            {page !== "settings" && <div className="zx-account-strip">{accountPicker}</div>}
+          </MobileTop> : <header>
             <div>
               <span className="eyebrow">ZHIXING / PERSONAL MAIL AGENT</span>
-              <h1>{nav.find(([id]) => id === page)?.[1]}</h1>
+              <h1>{title}</h1>
             </div>
             <div className="mail-toolbar">
               <span>
                 {config.mode === "demo" ? "离线演示模式" : "真实模型模式"}
               </span>
-              <select
-                aria-label="当前邮箱"
-                value={account}
-                onChange={(e) => {
-                  setAccount(e.target.value);
-                  setOffset(0);
-                  setOpened(null);
-                  setSession("");
-                  setTurns([]);
-                  if (e.target.value) setSelected([e.target.value]);
-                }}
-              >
-                <option value="">统一收件箱</option>
-                {accounts.filter((a) => showTest || !a.body.test_account || a.id === account).map((a) => (
-                  <option value={a.id} key={a.id}>
-                    {a.body.name} · {a.body.address}
-                  </option>
-                ))}
-              </select>
+              {accountPicker}
+              <LayoutPicker mode={mode} onMode={setMode} />
               <label className="mail-test-toggle"><input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} />显示测试数据</label>
               <button onClick={() => void act(() => refresh(), "已刷新")}>
                 刷新
               </button>
             </div>
-          </header>
+          </header>}
+          {mobile && <MobileMailFolders reading={reading} />}
           {error && (
             <div role="alert" className="alert">
               {error}
@@ -169,7 +182,7 @@ export function MailApp({ api }: { api: Api }) {
               <p>正在建立本地会话并读取邮箱配置。</p>
             </section>
           )}
-          {ready && !accounts.length && (
+          {ready && !accounts.length && (!mobile || page === "home") && (
             <section className="panel mail-welcome">
               <h2>让知行成为你的邮件工作助理</h2>
               <p>
@@ -200,15 +213,15 @@ export function MailApp({ api }: { api: Api }) {
               )}
             </section>
           )}
-          {ready && <HomePage />}
+          {ready && (mobile ? page === "home" && <MobileToday /> : <HomePage />)}
           {ready && <MailboxPage />}
           {ready && <AccountsPage />}
-          {ready && <AssistantPage />}
+          {ready && <AssistantPage mobile={mobile} />}
           {ready && <FollowupsPage />}
           {ready && <DraftsPage />}
           {ready && <ImportsPage />}
           {ready && <MemoryPage />}
-          {ready && <SettingsPage />}
+          {ready && (mobile && page === "settings" ? <MobileSettings mode={mode} onMode={setMode} /> : <SettingsPage />)}
           {ready && <RecordsPage />}
           {ready && trace?.root && (
             <MailTrace
@@ -238,6 +251,7 @@ export function MailApp({ api }: { api: Api }) {
           )}
           {ready && page === "calendar" && (
             <MailCalendar
+              mobile={mobile}
               api={api}
               account={account}
               onTrace={(id) =>
@@ -291,6 +305,7 @@ export function MailApp({ api }: { api: Api }) {
           )}
           <footer>知行 · 邮件是证据，记忆需确认，发送前由用户最终核对。</footer>
         </main>
+        {mobile && <MobileTabs page={page} navigate={navigate} unread={unread} />}
       </div>
     </WorkspaceContext.Provider>
   );

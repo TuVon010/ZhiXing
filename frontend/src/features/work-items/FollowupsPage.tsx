@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
+import { TodoEditor } from "./TodoEditor";
 import { useWorkspace } from "../../app/workspace/context";
 import { label, pretty, type Row } from "../../shared/mail";
 
 type WorkView = "todos" | "replies" | "review" | "reminders";
 
 export function FollowupsPage() {
-  const { page, account, followups: list, busy, setTrace, setDraftForm, act, api, navigate, openMail, refresh } = useWorkspace();
+  const { page, account, followups: list, busy, setTrace, setDraftForm, act, api, navigate, openLinkedMail, refresh, workShortcut } = useWorkspace();
   const [digest, setDigest] = useState<any>(null);
   const [view, setView] = useState<WorkView>("todos");
+  useEffect(() => { if (workShortcut) setView(workShortcut.view); }, [workShortcut]);
   useEffect(() => {
     if (page !== "followups" || !account) return;
     let active = true;
@@ -27,8 +29,7 @@ export function FollowupsPage() {
     ["todos", "待办"], ["replies", "邮件跟进"], ["review", "待核实建议"], ["reminders", "提醒"],
   ];
   async function showSource(item: Row) {
-    navigate("inbox");
-    await openMail(item.body.source_message);
+    await openLinkedMail(item.body.source_message);
   }
   async function createReply(item: Row, ai: boolean) {
     await act(async () => {
@@ -104,18 +105,7 @@ export function FollowupsPage() {
     </section>
     {view === "todos" && <section className="panel">
       <h3>手动添加待办</h3>
-      <form onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        void act(() => api("mail/followups", { account_id: account,
-          title: String(data.get("title") || ""),
-          deadline: data.get("deadline") ? new Date(String(data.get("deadline"))).toISOString() : null,
-        }), "待办已创建");
-      }}>
-        <label className="mail-field">任务<input name="title" required placeholder="例如：周五前补充实验对比" /></label>
-        <label className="mail-field">截止时间<input name="deadline" type="datetime-local" /></label>
-        <button className="primary" disabled={!account || busy}>添加待办</button>
-      </form>
+      <TodoEditor />
     </section>}
     {!groups[view].length && <section className="panel empty">{view === "review" ? "没有需要人工核实的建议。" : "此分类暂无事项。"}</section>}
     {groups[view].map(itemCard)}

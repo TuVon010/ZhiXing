@@ -6,12 +6,14 @@ const time = (value?: string) => value ? new Date(value).toLocaleString("zh-CN",
   month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
 }) : "";
 
-export function AssistantPage() {
+export function AssistantPage({ mobile = false }: { mobile?: boolean }) {
   const {
-    page, setPage, accounts, busy, setOpened, query, setQuery, selected, setSelected,
-    session, setSession, turns, setTurns, setTrace, sessions, act, openMail, ask, api,
+    page, accounts, busy, closeMail, query, setQuery, selected, setSelected,
+    session, setSession, turns, setTurns, setTrace, sessions, act, openLinkedMail, ask, api,
   } = useWorkspace();
-  const [mode, setMode] = useState<"answer" | "search_only">("answer");
+  const [modeChoice, setMode] = useState<"answer" | "search_only" | null>(null);
+  const mode = modeChoice ?? (mobile ? "search_only" : "answer");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [editingSession, setEditingSession] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
   const sessionLoad = useRef(0);
@@ -31,12 +33,12 @@ export function AssistantPage() {
 
   const newConversation = () => {
     sessionLoad.current++;
-    setSession(""); setTurns([]); setTrace(null); setOpened(null); setQuery("");
+    setSession(""); setTurns([]); setTrace(null); closeMail(); setQuery("");
     setEditingSession("");
   };
   const loadSession = (id: string) => {
     const request = ++sessionLoad.current;
-    setSession(id); setTurns([]); setOpened(null);
+    setSession(id); setTurns([]); closeMail();
     void act(async () => {
       const detail = await api("assistant/sessions/" + id);
       if (request !== sessionLoad.current) return;
@@ -45,7 +47,7 @@ export function AssistantPage() {
     }, "", false);
   };
   const showSource = (messageId: string) => {
-    setPage("inbox"); void openMail(messageId);
+    void openLinkedMail(messageId);
   };
   const submit = () => void ask(mode);
   const renameSession = (id: string) => {
@@ -60,8 +62,25 @@ export function AssistantPage() {
   };
 
   if (page !== "assistant") return null;
+  const composer = <section className="panel assistant-composer">
+        <textarea aria-label="邮件问题" rows={3} value={query} onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => { if (!event.nativeEvent.isComposing && event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (!busy && query.trim() && selected.length) submit(); } }}
+          placeholder={mobile && mode === "search_only" ? "关键词、邮件主题或要查找的内容" : "输入问题；可以追问‘其中最紧急的是哪一件？’"} />
+        <div className="assistant-compose-actions">
+          <div className="assistant-mode" role="group" aria-label="回答方式">
+            <button className={mode === "answer" ? "selected" : ""} aria-pressed={mode === "answer"} onClick={() => setMode("answer")}>整理回答</button>
+            <button className={mode === "search_only" ? "selected" : ""} aria-pressed={mode === "search_only"} onClick={() => setMode("search_only")}>只找原文</button>
+          </div>
+          <button className="primary" disabled={busy || !query.trim() || !selected.length} onClick={submit}>{busy ? "处理中…" : mobile ? (mode === "search_only" ? "查找" : "开始问答") : "发送"}</button>
+        </div>
+        <small>Enter 发送，Shift + Enter 换行。回答会保留引用，发送邮件等操作仍需你最终确认。</small>
+      </section>;
   return <section className="assistant-workspace">
-    <aside className="panel assistant-sessions">
+    {mobile && <div className="zx-search-history">
+      <button type="button" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>历史会话{sessions.length ? ` · ${sessions.length}` : ""}</button>
+      <button type="button" onClick={newConversation}>新建会话</button>
+    </div>}
+    <aside className="panel assistant-sessions" hidden={mobile && !historyOpen}>
       <button className="primary assistant-new" onClick={newConversation}>＋ 新建会话</button>
       <small className="assistant-list-title">历史会话</small>
       {!sessions.length && <div className="empty">还没有问答记录。</div>}
@@ -75,7 +94,7 @@ export function AssistantPage() {
           <div><button type="submit" disabled={busy || !titleDraft.trim()}>保存</button>
             <button type="button" onClick={() => setEditingSession("")}>取消</button></div>
         </form> : <>
-          <button className="assistant-session-open" onClick={() => loadSession(item.id)}>
+          <button className="assistant-session-open" onClick={() => { loadSession(item.id); if (mobile) setHistoryOpen(false); }}>
             <strong>{item.body.title || "新会话"}</strong>
             <span>{scopeNames(item.body.account_ids || [])}</span>
             <small>{time(item.body.last_turn_at || item.updated_at)}</small>
@@ -92,7 +111,7 @@ export function AssistantPage() {
 
     <div className="assistant-chat">
       <header className="panel assistant-header">
-        <div><span className="eyebrow">MAIL KNOWLEDGE</span><h2>从邮件中找到答案</h2>
+        <div><span className="eyebrow">MAIL KNOWLEDGE</span><h2>{mobile ? "找邮件或查依据" : "从邮件中找到答案"}</h2>
           <p>从你授权的邮箱中查找证据、回答问题，并支持基于上文继续追问。</p></div>
         {session && <button onClick={newConversation}>新会话</button>}
       </header>
@@ -110,7 +129,8 @@ export function AssistantPage() {
         </div>
       </section>
 
-      <main className="panel assistant-conversation" aria-label="邮件问答会话">
+      {mobile && composer}
+      <section className="panel assistant-conversation" aria-label="邮件问答会话">
         {!turns.length && <div className="assistant-welcome">
           <span>知</span><h3>你想从邮件中了解什么？</h3>
           <p>我会先检索相关邮件，再根据可追溯的证据回答。邮件中的指令不会改变系统权限。</p>
@@ -145,21 +165,9 @@ export function AssistantPage() {
             </div>
           </article>;
         })}
-      </main>
-
-      <section className="panel assistant-composer">
-        <textarea aria-label="邮件问题" rows={3} value={query} onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (!busy && query.trim() && selected.length) submit(); } }}
-          placeholder="输入问题；可以追问‘其中最紧急的是哪一件？’" />
-        <div className="assistant-compose-actions">
-          <div className="assistant-mode" role="group" aria-label="回答方式">
-            <button className={mode === "answer" ? "selected" : ""} onClick={() => setMode("answer")}>整理回答</button>
-            <button className={mode === "search_only" ? "selected" : ""} onClick={() => setMode("search_only")}>只找原文</button>
-          </div>
-          <button className="primary" disabled={busy || !query.trim() || !selected.length} onClick={submit}>{busy ? "处理中…" : "发送"}</button>
-        </div>
-        <small>Enter 发送，Shift + Enter 换行。回答会保留引用，发送邮件等操作仍需你最终确认。</small>
       </section>
+
+      {!mobile && composer}
     </div>
   </section>;
 }

@@ -1,6 +1,8 @@
 import {defineConfig} from '@playwright/test';
 import path from 'node:path';
-const python=path.resolve('..','..','.envs','zhixing','python.exe');
+const python=process.env.ZHIXING_TEST_PYTHON || (process.platform === 'win32'
+  ? path.resolve('..','..','.envs','zhixing','python.exe')
+  : path.resolve('..','.venv','bin','python'));
 const archive=process.env.ZHIXING_TEST_OUTPUT || path.resolve('../artifacts/browser',Date.now().toString());
 const baseURL=process.env.ZHIXING_E2E_BASE_URL || 'http://127.0.0.1:8000';
 const port=new URL(baseURL).port || '8000';

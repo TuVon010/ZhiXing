@@ -6,6 +6,8 @@
 
 [原生 iOS 开发指南](docs/IOS_DEVELOPMENT.md) · [手机交互原型](docs/design/ios-agenda-preview.html) · [系统架构图](docs/design/system-architecture.html) · [知行产品确认稿与开发进度](docs/releases/ios-sync-v1/PRODUCT_REVIEW_DRAFT.md)。
 
+网页版支持自动识别手机屏幕和手动切换布局，操作见[手机与电脑布局](docs/WEB_MOBILE.md)。
+
 适用于 Windows 单机、单用户，支持 QQ、163 和通用 IMAP/SMTP 邮箱。当前是可运行的 MVP；工程回归通过不等于真实邮箱权限、主模型质量或长期稳定性已经验收。
 
 > 邮件、凭证和索引保存在本机。**使用真实模型时，选中的邮件/附件文本、记忆及相关上下文会发送给你配置的模型服务。** 本地 RAG 不代表全链路离线。邮箱凭证使用 Windows 当前用户 DPAPI 加密。

@@ -1,0 +1,121 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+
+test.use({ ...devices['iPhone 15'], browserName: 'webkit', timezoneId: 'Asia/Shanghai' });
+
+const header = { 'X-ZhiXing-Local': '1' };
+const tabs = (page: Page) => page.getByRole('navigation', { name: '手机主导航' });
+const tab = (page: Page, name: string) => tabs(page).getByRole('button', { name, exact: true });
+const layout = (page: Page) => page.getByRole('combobox', { name: '界面布局' });
+const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+async function createFixtureMail(page: Page) {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '我的待办' })).toBeVisible();
+  const response = await page.request.post('/api/mail/demo', { headers: header, data: {} });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return (await response.json()).account_id as string;
+}
+
+test('手机自动布局与手动布局切换保留当前页面，刷新后记住选择', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(tabs(page)).toBeVisible();
+  await expect(tabs(page).getByRole('button')).toHaveText(['今天', '邮件', '日历', '检索', '设置']);
+  await expect(tab(page, '今天')).toHaveAttribute('aria-current', 'page');
+  await tab(page, '设置').click();
+  await expect(layout(page)).toHaveValue('auto');
+  await layout(page).selectOption('desktop');
+  await expect(page.getByRole('navigation', { name: '电脑主导航' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '设置与计价', exact: true })).toBeVisible();
+  await expect(tabs(page)).toHaveCount(0);
+  await page.reload();
+  await expect(layout(page)).toHaveValue('desktop');
+  await layout(page).selectOption('mobile');
+  await page.setViewportSize({ width: 1100, height: 850 });
+  await expect(tab(page, '设置')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: /^邮箱账号/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Trace 与运行/ })).toBeVisible();
+  await layout(page).selectOption('auto');
+  await expect(page.getByRole('navigation', { name: '电脑主导航' })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 650 });
+  await expect(tabs(page)).toBeVisible();
+  expect(await fits(page)).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+test('手机今天可新建待办，邮件详情和检索结果可往返', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const id = await createFixtureMail(page);
+  await page.reload();
+  await page.getByLabel('当前邮箱', { exact: true }).selectOption(id);
+  await page.getByRole('button', { name: '新建待办', exact: true }).click();
+  const todo = page.getByRole('dialog', { name: '新建待办' });
+  await expect(todo.getByLabel('待办归属邮箱')).toHaveValue(id);
+  const title = `手机网页测试 ${Date.now()}`;
+  await todo.getByLabel('任务', { exact: true }).fill(title);
+  await todo.getByLabel('截止时间', { exact: true }).fill('2026-11-27T10:00');
+  await todo.getByRole('button', { name: '添加待办', exact: true }).click();
+  await expect(todo).toHaveCount(0);
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('mobile-today.png') });
+  await page.getByRole('button', { name: `完成${title}` }).click();
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: /^等待对方回复/ }).click();
+  await expect(page.getByRole('tab', { name: /^邮件跟进/ })).toHaveAttribute('aria-selected', 'true');
+  await tab(page, '邮件').click();
+  await expect(page.getByRole('navigation', { name: '邮件文件夹' })).toBeVisible();
+  const row = page.locator('.mail-row').first();
+  await expect(row).toBeVisible();
+  await page.getByLabel('邮件排序', { exact: true }).selectOption('latest');
+  await row.click();
+  await expect(page.getByRole('heading', { name: '邮件详情', exact: true })).toBeVisible();
+  await expect(page.locator('.mail-reader h2')).toBeVisible();
+  await expect(page.locator('.mail-list')).toBeHidden();
+  expect(await fits(page)).toBeTruthy();
+  await page.getByRole('button', { name: '返回邮件', exact: true }).click();
+  await expect(row).toBeVisible();
+  await expect(page.getByLabel('邮件排序', { exact: true })).toHaveValue('latest');
+  await tab(page, '检索').click();
+  await expect(page.getByRole('button', { name: '只找原文' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('邮件问题').fill('实验报告修改');
+  await page.getByRole('button', { name: '查找', exact: true }).click();
+  const evidence = page.locator('.assistant-evidence').first();
+  await expect(evidence).toBeVisible({ timeout: 15000 });
+  await evidence.click();
+  await expect(page.locator('.mail-reader h2')).toContainText('实验报告修改');
+  await page.getByRole('button', { name: '返回检索', exact: true }).click();
+  await expect(evidence).toBeVisible();
+  await expect(page.locator('.assistant-user-message')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('手机日历只看选中日期，切到桌面仍能看到同一条日程', async ({ page }, info) => {
+  const id = await createFixtureMail(page);
+  await page.reload();
+  await page.getByLabel('当前邮箱', { exact: true }).selectOption(id);
+  await tab(page, '日历').click();
+  await expect(page.getByRole('group', { name: '本周日期' }).getByRole('button')).toHaveCount(7);
+  const day = page.getByLabel('跳到日期');
+  await day.fill('2026-12-08');
+  await page.getByRole('button', { name: /新建日程/ }).click();
+  const value = `手机版日程 ${Date.now()}`;
+  await page.getByLabel('日程标题').fill(value);
+  await expect(page.getByLabel('开始时间')).toHaveValue('2026-12-08T09:00');
+  await page.getByRole('button', { name: '保存日程' }).click();
+  const saved = page.getByRole('heading', { name: value, exact: true });
+  await expect(saved).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('本地日程已保存');
+  await page.screenshot({ path: info.outputPath('mobile-calendar.png') });
+  await day.fill('2026-12-09');
+  await expect(saved).toHaveCount(0);
+  await page.getByRole('button', { name: '全部日程和建议' }).click();
+  await expect(saved).toBeVisible();
+  await tab(page, '设置').click();
+  await page.screenshot({ path: info.outputPath('mobile-settings.png') });
+  await layout(page).selectOption('desktop');
+  await expect(page.getByLabel('当前邮箱', { exact: true })).toHaveValue(id);
+  await page.getByRole('navigation', { name: '电脑主导航' }).getByRole('button', { name: '日程', exact: true }).click();
+  await expect(saved).toBeVisible();
+});

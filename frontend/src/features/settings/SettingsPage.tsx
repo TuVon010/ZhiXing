@@ -7,7 +7,7 @@ export function SettingsPage() {
     useWorkspace();
   return (
     <>
-      {page === "settings" && (
+      {(page === "settings" || page === "web-advanced") && (
         <>
           <PricingSettings api={api} />
           <section className="panel">

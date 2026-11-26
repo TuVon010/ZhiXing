@@ -36,6 +36,10 @@ export function useMailWorkspace(api: Api) {
     [sessions, setSessions] = useState<Row[]>([]);
   const [unread, setUnread] = useState(0);
   const sessionRef = useRef(session);
+  const mailRequest = useRef(0);
+  const readerSourceScroll = useRef(0);
+  const [mailReturnPage, setMailReturnPage] = useState("");
+  const [workShortcut, setWorkShortcut] = useState<{ view: "todos" | "replies" | "review" }>();
   const [showTest, setShowTest] = useState(() => stored("showTest", "false") === "true"),
     [inboxSort, setInboxSort] = useState(() => stored("inboxSort", "smart")),
     [inboxView, setInboxView] = useState(() => stored("inboxView", "all")),
@@ -218,21 +222,47 @@ export function useMailWorkspace(api: Api) {
     }
     throw new Error("任务仍在后台运行，可在任务状态中继续查看");
   }
-  async function openMail(id: string) {
+  async function openMail(id: string, linkedScroll?: number) {
+    if (linkedScroll !== undefined || !opened) readerSourceScroll.current = linkedScroll ?? window.scrollY;
+    const request = ++mailRequest.current;
     await act(async () => {
       await api("mail/messages/" + id + "/read", { read: true });
       const m = await api("mail/messages/" + id);
+      if (request !== mailRequest.current) return;
       setOpened(m);
-      setThread(await api("mail/threads/" + m.body.thread_id));
+      setThread(null);
+      const messages = await api("mail/threads/" + m.body.thread_id);
+      if (request === mailRequest.current) setThread(messages);
     }, "");
   }
-  function navigate(p: string) {
-    setPage(p);
-    setOffset(0);
+  function closeMail() {
+    mailRequest.current++;
     setOpened(null);
     setThread(null);
+    setMailReturnPage("");
+  }
+  function navigate(p: string) {
+    closeMail();
+    setPage(p);
+    setOffset(0);
     setError("");
     setNotice("");
+  }
+  async function openLinkedMail(id: string) {
+    const previousScroll = window.scrollY;
+    navigate("inbox");
+    setMailReturnPage(page);
+    await openMail(id, previousScroll);
+  }
+  function backFromMail() {
+    const scroll = readerSourceScroll.current;
+    if (mailReturnPage && mailReturnPage !== page) navigate(mailReturnPage);
+    else closeMail();
+    return scroll;
+  }
+  function openWork(view: "todos" | "replies" | "review") {
+    setWorkShortcut({ view });
+    navigate("followups");
   }
   async function makeDraft(mode = "new", ai = false) {
     await act(async () => {
@@ -309,6 +339,12 @@ export function useMailWorkspace(api: Api) {
 
   return {
     unread,
+    openLinkedMail,
+    closeMail,
+    mailReturnPage,
+    backFromMail,
+    openWork,
+    workShortcut,
     home,
     showTest,
     setShowTest,

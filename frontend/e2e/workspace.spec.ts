@@ -28,7 +28,10 @@ test('本地日程创建、编辑、回收与移动端导航', async ({ page }, 
   await updated.getByRole('button', { name: '移入回收站' }).click();
   await expect(updated).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('nav').getByRole('button', { name: '邮箱账号', exact: true })).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: '手机主导航' });
+  await expect(tabs.getByRole('button', { name: '日历', exact: true })).toHaveAttribute('aria-current', 'page');
+  await tabs.getByRole('button', { name: '设置', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^邮箱账号/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   expect(errors).toEqual([]);
 });
