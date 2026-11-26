@@ -18,6 +18,9 @@
       <key>::1</key><dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict>
     </dict>
   </dict>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>知行只在你选择的账户中创建和维护专用日历，更新由知行写入的日程。</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>知行只在你选择的账户中创建和维护专用清单，更新由知行写入的待办和跟进。</string>
+  <key>NSAlarmKitUsageDescription</key><string>仅在你为事项选择系统闹钟时，知行会安排一次闹铃。</string>
   <key>UILaunchScreen</key><dict/>
   <key>UISupportedInterfaceOrientations</key><array>
     <string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>

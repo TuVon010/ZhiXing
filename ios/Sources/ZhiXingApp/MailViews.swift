@@ -56,7 +56,9 @@ struct MailView: View {
 struct ClipLink: View {
     let clip: Clip
     var body: some View {
-        NavigationLink(value: clip) {
+        NavigationLink {
+            ClipDetail(clip: clip)
+        } label: {
             VStack(alignment: .leading, spacing: 4) {
                 if !clip.sender.isEmpty { Text(clip.sender).font(.subheadline).bold().lineLimit(1) }
                 Text(clip.subject).lineLimit(2)
@@ -74,7 +76,8 @@ struct ClipDetail: View {
     @EnvironmentObject private var model: AppModel
     let initial: Clip
     init(clip: Clip) { self.initial = clip }
-    @State private var track = false
+    @State private var addItem = false
+    @State private var relatedKind = ItemKind.waiting
     @State private var confirmAnalysis = false
     @State private var analyzing = false
     @State private var proposal: MailAssessment?
@@ -122,16 +125,23 @@ struct ClipDetail: View {
                         if let issue { Text(issue).foregroundStyle(.red) }
                     }
                     Section("跟进") {
-                        if !model.isCloud || model.isShared(clip) { Button("等待对方回复") { track = true } }
+                        if !model.isCloud {
+                            Button("从邮件新建待办") { create(.todo) }
+                            Button("从邮件新建日程") { create(.event) }
+                        }
+                        if !model.isCloud || model.isShared(clip) { Button("等待对方回复") { create(.waiting) } }
                         else { Text("将这封邮件的邮件头共享后，可创建跨设备跟进。") }
                     }
-                }.sheet(isPresented: $track) { ItemEditor(kind: .waiting, initial: .now.addingTimeInterval(86400), source: clip) }
+                }.sheet(isPresented: $addItem) {
+                    ItemEditor(kind: relatedKind, initial: .now.addingTimeInterval(relatedKind == .waiting ? 86400 : 3600), source: clip)
+                }
                     .confirmationDialog("发送这封邮件的摘录给模型？", isPresented: $confirmAnalysis, titleVisibility: .visible) {
                         Button("发送并分析") { analyze(clip) }
                     } message: { Text("发送主题、发件人、时间和部分正文至已配置的模型服务。分析结果需手动采用。") }
             } else { ContentUnavailableView("邮件当前不可用", systemImage: "envelope") }
         }.navigationTitle("邮件详情")
     }
+    private func create(_ kind: ItemKind) { relatedKind = kind; addItem = true }
     private func change(_ clip: Clip, to priority: MailPriority?, needsReply: Bool, proposal: MailAssessment? = nil) {
         guard let priority else { return }
         do { try model.changePerception(clip, priority: priority, needsReply: needsReply, proposal: proposal); issue = nil }

@@ -54,9 +54,9 @@ struct SettingsView: View {
                     LabeledContent("模型 API", value: model.hasModelKey ? "已配置" : "未配置")
                 }.accessibilityIdentifier("settings.model")
                 #if os(iOS)
-                NavigationLink(destination: ReminderSettingsView()) {
-                    Label("通知与提醒", systemImage: "bell")
-                }
+                NavigationLink(destination: DeviceAgendaSettings(reminders: model.deviceReminders, agenda: model.appleAgenda)) {
+                    Label("通知与系统联动", systemImage: "bell")
+                }.accessibilityIdentifier("settings.deviceAgenda")
                 #endif
                 NavigationLink(destination: CloudSettingsView()) {
                     LabeledContent("知行账号与云同步", value: model.paired != nil ? "已配对" : "可选")
@@ -120,28 +120,6 @@ private extension View {
         #endif
     }
 }
-
-#if os(iOS)
-private struct ReminderSettingsView: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.openURL) private var openURL
-    var body: some View {
-        Form {
-            Section("知行通知") {
-                if model.reminderStatus == .denied {
-                    LabeledContent("通知权限", value: "未允许")
-                    Button("打开系统设置") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
-                } else if model.reminderStatus == .notDetermined {
-                    Button("开启通知") { Task { await model.enableReminders() } }
-                } else { LabeledContent("通知权限", value: "已开启") }
-                Text("有截止时间的待办和邮件跟进在设定时间提醒；日程默认提前 30 分钟。完成或取消后撤下尚未触发的提醒。")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            SyncStatus()
-        }.navigationTitle("通知与提醒").navigationBarTitleDisplayMode(.inline)
-    }
-}
-#endif
 
 private struct ModelSettingsView: View {
     @EnvironmentObject private var model: AppModel

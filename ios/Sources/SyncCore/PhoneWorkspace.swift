@@ -69,10 +69,13 @@ extension LocalState {
         case .create:
             guard !next.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, next.title.count <= 240,
                   next.location.count <= 240, next.candidateId == nil, next.proposedStart == nil else { throw PhoneWorkspaceError.invalidItem }
+            if let sourceID = next.sourceId {
+                guard let source = mail.first(where: { $0.id == sourceID }),
+                      source.mailboxId == next.mailboxId, source.threadId == next.threadId else { throw PhoneWorkspaceError.invalidItem }
+            }
             if next.kind == .waiting {
                 guard next.status == .waiting, next.dueAt != nil, !next.person.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                      next.person.count <= 180, let source = mail.first(where: { $0.id == next.sourceId }),
-                      source.mailboxId == next.mailboxId, source.threadId == next.threadId else { throw PhoneWorkspaceError.invalidItem }
+                      next.person.count <= 180, next.sourceId != nil else { throw PhoneWorkspaceError.invalidItem }
             } else {
                 guard next.status == .open else { throw PhoneWorkspaceError.invalidItem }
             }
@@ -102,15 +105,31 @@ extension LocalState {
         if operation.action == .create || operation.action == .rejectCandidate { detectReplies() }
     }
 
-    public mutating func setPhoneDeadline(_ item: Item, to deadline: Date?) throws {
-        guard isPhone, var current = items.first(where: { $0.id == item.id }), current.revision == item.revision,
-              (current.kind == .todo && current.status == .open ||
-               current.kind == .waiting && [.waiting, .review].contains(current.status) && deadline != nil) else {
+    public mutating func editOnPhone(_ draft: Item) throws {
+        guard isPhone, var current = items.first(where: { $0.id == draft.id }), current.revision == draft.revision,
+              current.kind == draft.kind, [.open, .waiting, .review].contains(current.status) else {
             throw PhoneWorkspaceError.changedItem
         }
-        current.dueAt = deadline
+        let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, title.count <= 240 else { throw PhoneWorkspaceError.invalidItem }
+        current.title = title
+        switch current.kind {
+        case .event:
+            guard let start = draft.startsAt, draft.endsAt.map({ $0 > start }) != false, draft.location.count <= 240 else { throw PhoneWorkspaceError.invalidItem }
+            current.startsAt = start; current.endsAt = draft.endsAt; current.location = draft.location
+        case .todo:
+            current.dueAt = draft.dueAt
+        case .waiting:
+            let person = draft.person.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !person.isEmpty, person.count <= 180, let due = draft.dueAt else { throw PhoneWorkspaceError.invalidItem }
+            if current.person != person {
+                current.status = .waiting; current.candidateId = nil
+            }
+            current.person = person; current.dueAt = due
+        }
         current.revision += 1
         update(current)
+        if current.kind == .waiting { detectReplies() }
     }
 
     public mutating func configurePhoneMailbox(_ input: MailboxConfig) throws -> MailboxConfig {

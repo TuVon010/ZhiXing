@@ -2,7 +2,6 @@ import CryptoKit
 import Foundation
 import Security
 import SwiftUI
-import UserNotifications
 #if SWIFT_PACKAGE
 import SyncCore
 #endif
@@ -66,12 +65,16 @@ private enum MailKeychain {
     @Published private(set) var busy = false
     @Published private(set) var devices: [Device] = []
     @Published private(set) var modelProfile: ModelProfile?
-    @Published private(set) var reminderStatus: UNAuthorizationStatus = .notDetermined
+    #if os(iOS)
+    let deviceReminders: DeviceReminderCenter
+    let appleAgenda: AppleAgendaBridge
+    @Published var openedReminder: Item?
+    #endif
     @Published var message: String?
     @Published var conflict: Item?
     @Published var stopped: SyncOperation?
 
-    private let files = WorkspaceFiles(directory: URL.applicationSupportDirectory.appendingPathComponent("ZhiXing"))
+    private let files: WorkspaceFiles
     private var storeIssue: String?
     private var notificationPass = false
     private var notificationRequested = false
@@ -79,6 +82,12 @@ private enum MailKeychain {
     private static let spacePreference = "showCloudWorkspace"
 
     init() {
+        let directory = URL.applicationSupportDirectory.appendingPathComponent("ZhiXing")
+        files = WorkspaceFiles(directory: directory)
+        #if os(iOS)
+        deviceReminders = DeviceReminderCenter(directory: directory)
+        appleAgenda = AppleAgendaBridge(directory: directory)
+        #endif
         paired = Paired.load()
         modelProfile = UserDefaults.standard.data(forKey: Self.profilePreference).flatMap { try? JSONDecoder().decode(ModelProfile.self, from: $0) }
         activate(cloud: paired != nil && UserDefaults.standard.object(forKey: Self.spacePreference) as? Bool != false)
@@ -210,14 +219,14 @@ private enum MailKeychain {
         if isCloud { Task { await refresh() } }
         else { Task { await updateNotifications() } }
     }
-    func changeDeadline(_ item: Item, to date: Date?) throws {
+    func editLocalItem(_ draft: Item) throws {
         guard !isCloud else { throw PhoneWorkspaceError.wrongWorkspace }
-        var next = state; try next.setPhoneDeadline(item, to: date); try save(next)
+        var next = state; try next.editOnPhone(draft); try save(next)
         Task { await updateNotifications() }
     }
 
     func refresh() async {
-        guard !busy else { return }
+        if busy { await updateNotifications(); return }
         guard let client else { await updateNotifications(); return }
         guard storeIssue == nil else { return }
         busy = true; message = nil
@@ -371,12 +380,73 @@ private enum MailKeychain {
         return MailAssistant(profile: profile, key: key)
     }
 
-    func enableReminders() async {
-        #if os(iOS)
-        do { _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]); await updateNotifications() }
-        catch { message = error.localizedDescription }
-        #endif
+    #if os(iOS)
+    var reminderSpace: String { scope(activePair) }
+    private func scope(_ pair: Paired?) -> String {
+        pair == nil ? "phone" : cacheURL(pair).deletingPathExtension().lastPathComponent
     }
+    func enableReminders() async throws {
+        try await deviceReminders.authorizeNotifications()
+        await updateNotifications()
+    }
+
+    func setReminder(_ item: Item, options: ItemReminderOptions) async throws {
+        let space = reminderSpace
+        guard !isCloud, state.visibleItems.contains(where: { $0.id == item.id && $0.revision == item.revision }) else {
+            throw PhoneWorkspaceError.changedItem
+        }
+        if options.channel == .notification && state.reminderOptions(item.id).channel == .alarm {
+            try await deviceReminders.authorizeNotifications()
+        }
+        if options.channel == .alarm {
+            guard PlannedReminder.make(item, space: space, options: options, now: .now) != nil else {
+                throw DeviceReminderError.futureTimeRequired
+            }
+            try await deviceReminders.authorizeAlarm()
+        }
+        guard space == reminderSpace, state.visibleItems.contains(where: { $0.id == item.id && $0.revision == item.revision }) else {
+            throw PhoneWorkspaceError.changedItem
+        }
+        var next = state
+        next.setReminderOptions(options, for: item.id)
+        try save(next)
+        await updateNotifications()
+    }
+
+    func snoozeLocalItem(_ item: Item) async throws {
+        guard !isCloud, let current = state.visibleItems.first(where: { $0.id == item.id }),
+              let occurrence = PlannedReminder.occurrence(for: current),
+              let options = PlannedReminder.snoozed(current, occurrence: occurrence, options: state.reminderOptions(item.id), now: .now) else {
+            throw PhoneWorkspaceError.changedItem
+        }
+        try await setReminder(current, options: options)
+    }
+
+    func receiveReminder(_ response: ReminderResponse) async -> Bool {
+        guard !busy || response.snooze else { return false }
+        let pair: Paired?
+        if response.destination.space == "phone" { pair = nil }
+        else if let paired, response.destination.space == scope(paired) { pair = paired }
+        else { return true }
+        let active = response.destination.space == reminderSpace
+        do {
+            var store = try active ? state : load(pair)
+            guard let item = store.visibleItems.first(where: { $0.id == response.destination.itemID && $0.status != .cancelled }) else { return true }
+            if response.snooze {
+                let options = store.reminderOptions(item.id)
+                guard PlannedReminder.make(item, space: response.destination.space, options: options, now: .distantPast)?.identifier == response.identifier,
+                      let options = PlannedReminder.snoozed(item, occurrence: response.occurrence, options: options, now: .now) else { return true }
+                store.setReminderOptions(options, for: item.id)
+                if active { try save(store) } else { try store.persist(cacheURL(pair)) }
+                await updateNotifications()
+            } else {
+                if !active { activate(cloud: pair != nil) }
+                openedReminder = item
+            }
+        } catch { message = error.localizedDescription }
+        return true
+    }
+    #endif
 
     private func updateNotifications() async {
         #if os(iOS)
@@ -386,53 +456,16 @@ private enum MailKeychain {
         defer { notificationPass = false }
         while notificationRequested {
             notificationRequested = false
-            await reconcileNotifications()
+            guard let phone = try? load(nil) else { return }
+            // EventKit is a local workspace feature; no paired records are exported.
+            appleAgenda.reconcile(phone.visibleItems)
+            var spaces = [("phone", phone)]
+            if let paired {
+                guard let cloud = try? load(paired) else { return }
+                spaces.append((scope(paired), cloud))
+            }
+            await deviceReminders.reconcile(spaces: spaces, cloudLinked: paired != nil)
         }
         #endif
     }
-    #if os(iOS)
-    private func reconcileNotifications() async {
-        let center = UNUserNotificationCenter.current()
-        reminderStatus = await center.notificationSettings().authorizationStatus
-        guard [.authorized, .provisional, .ephemeral].contains(reminderStatus),
-              let phone = try? load(nil) else { return }
-        var spaces = [("phone", phone)]
-        if let paired {
-            guard let cloud = try? load(paired) else { return }
-            spaces.append(("cloud", cloud))
-        }
-        let now = Date()
-        let due: [(String, ItemKind, Date)] = spaces.flatMap { prefix, workspace in
-            workspace.visibleItems.compactMap { item in
-                let date: Date?
-                switch item.kind {
-                case .waiting: date = [.waiting, .review].contains(item.status) ? item.dueAt : nil
-                case .event:
-                    date = item.status == .open ? item.startsAt.flatMap { start in
-                        let early = start.addingTimeInterval(-30 * 60)
-                        return start > now ? (early > now ? early : start) : nil
-                    } : nil
-                case .todo: date = item.status == .open ? item.dueAt : nil
-                }
-                guard let date, date > now else { return nil }
-                let stableTime = item.kind == .event ? item.startsAt ?? date : date
-                return ("zx.\(prefix).\(item.id).\(Int(stableTime.timeIntervalSince1970))", item.kind, date)
-            }
-        }.sorted { $0.2 < $1.2 }
-        let allowed = Array(due.prefix(60))
-        let wanted = Set(allowed.map { $0.0 })
-        let existing = Set(await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("zx.") })
-        center.removePendingNotificationRequests(withIdentifiers: Array(existing.subtracting(wanted)))
-        let delivered = await center.deliveredNotifications().map(\.request.identifier)
-        if paired == nil { center.removeDeliveredNotifications(withIdentifiers: delivered.filter { $0.hasPrefix("zx.cloud.") }) }
-        let recentlyDelivered = Set(delivered)
-        for (id, kind, date) in allowed where !existing.contains(id) && !recentlyDelivered.contains(id) {
-            let content = UNMutableNotificationContent()
-            content.title = kind == .waiting ? "有邮件跟进待检查" : kind == .event ? "日程即将开始" : "有待办即将到期"
-            content.body = "打开知行查看详情。"; content.sound = .default
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
-            try? await center.add(.init(identifier: id, content: content, trigger: trigger))
-        }
-    }
-    #endif
 }

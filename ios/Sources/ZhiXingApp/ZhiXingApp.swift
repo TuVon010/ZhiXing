@@ -10,12 +10,39 @@ import SyncCore
 #if os(iOS)
 private final class NotificationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories([
+            .init(identifier: DeviceReminderCenter.category, actions: [], intentIdentifiers: []),
+            .init(identifier: DeviceReminderCenter.snoozeCategory,
+                  actions: [.init(identifier: DeviceReminderCenter.snoozeAction, title: "15 分钟后提醒", options: [.authenticationRequired])],
+                  intentIdentifiers: [])
+        ])
         return true
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
     }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let request = response.notification.request
+        let snooze = response.actionIdentifier == DeviceReminderCenter.snoozeAction
+        guard snooze || response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        let info = request.content.userInfo
+        if let space = info["space"] as? String, let id = info["item"] as? String,
+           let occurrence = info["occurrence"] as? NSNumber {
+            await ReminderInbox.shared.receive(.init(destination: .init(space: space, itemID: id),
+                                                    occurrence: Date(timeIntervalSince1970: occurrence.doubleValue),
+                                                    identifier: request.identifier, snooze: snooze))
+        } else if !snooze, request.identifier.hasPrefix("zx.phone.") {
+            let legacy = request.identifier.dropFirst("zx.phone.".count).split(separator: ".", maxSplits: 1)
+            guard legacy.count == 2, UUID(uuidString: String(legacy[0])) != nil else { return }
+            await MainActor.run {
+                ReminderInbox.shared.pending = .init(destination: .init(space: "phone", itemID: String(legacy[0])),
+                                                     occurrence: .distantPast, identifier: request.identifier, snooze: false)
+            }
+        }
+    }
+
 }
 #endif
 
@@ -23,8 +50,20 @@ private final class NotificationDelegate: NSObject, UIApplicationDelegate, UNUse
     #if os(iOS)
     @UIApplicationDelegateAdaptor(NotificationDelegate.self) private var notificationDelegate
     #endif
-    @StateObject private var model = AppModel()
+    @StateObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let model = AppModel()
+        _model = StateObject(wrappedValue: model)
+        #if os(iOS)
+        ReminderInbox.shared.onSnooze = { [weak model] response in
+            guard let model else { return false }
+            return await model.receiveReminder(response)
+        }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             Root().environmentObject(model)
@@ -50,6 +89,9 @@ private struct Root: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var area: Area = .today
+    #if os(iOS)
+    @ObservedObject private var reminderInbox = ReminderInbox.shared
+    #endif
     var body: some View {
         NavigationStack {
             Group {
@@ -60,8 +102,7 @@ private struct Root: View {
                 case .search: SearchView(openSettings: { area = .settings })
                 case .settings: SettingsView()
                 }
-            }.navigationDestination(for: Item.self) { item in ItemDetail(id: item.id, fallback: item) }
-                .navigationDestination(for: Clip.self) { clip in ClipDetail(clip: clip) }
+            }
         }.id("\(model.isCloud)-\(area)")
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 4) {
@@ -86,7 +127,26 @@ private struct Root: View {
                     .shadow(color: .black.opacity(0.14), radius: 10, y: 3)
                     .padding(.horizontal, 14).padding(.bottom, 6)
             }
+            #if os(iOS)
+            .task(id: reminderInbox.pending) { await handleReminder() }
+            .onChange(of: model.busy) { _, busy in if !busy { Task { await handleReminder() } } }
+            .sheet(item: $model.openedReminder) { item in
+                NavigationStack {
+                    ItemDetail(id: item.id, fallback: item)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { model.openedReminder = nil } } }
+                }
+            }
+            #endif
+
     }
+    #if os(iOS)
+    private func handleReminder() async {
+        if let response = reminderInbox.pending, await model.receiveReminder(response), reminderInbox.pending == response {
+            reminderInbox.pending = nil
+        }
+    }
+    #endif
+
 }
 
 struct SyncStatus: View {

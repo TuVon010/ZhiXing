@@ -12,13 +12,15 @@ struct CheckFailed: Error { let line: Int }
         try testMimeAndKeywordSearch()
         try testFollowUpRequiresConfirmationAndRemembersRejection()
         try testAssistantOnlyAcceptsEvidenceInSelectedMail()
+        try testDeviceReminderTimesAndSnooze()
+        try testAgendaNeverClobbersAnExternalEdit()
         if let keys = ProcessInfo.processInfo.environment["ZHIXING_CHECK_KEYS"],
            let url = ProcessInfo.processInfo.environment["ZHIXING_CHECK_URL"],
            let root = SyncClient.endpoint(url) {
             try await integration(root: root, keys: URL(fileURLWithPath: keys))
             print("Swift HTTP 集成通过：配对、读取、增量和撤销。")
         }
-        print("Swift 本机/同步缓存、邮件解析、关键词排序、回复核实和模型证据检查通过。")
+        print("Swift 本机/同步缓存、邮件解析、关键词排序、回复核实、模型证据、设备提醒与苹果联动规则检查通过。")
     }
     static func integration(root: URL, keys: URL) async throws {
         let config = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: keys))
@@ -176,5 +178,56 @@ extension SyncCoreChecks {
         Clip(id: id, mailboxId: mailbox, threadId: "review-thread", subject: subject, sender: sender, excerpt: excerpt, summary: nil,
              perceptionReason: nil, perceptionStatus: "unprocessed", category: "", priority: nil,
              needsReply: false, read: true, receivedAt: Date(timeIntervalSince1970: time))
+    }
+}
+
+extension SyncCoreChecks {
+    static func testDeviceReminderTimesAndSnooze() throws {
+        let now = Date(timeIntervalSince1970: 86_400)
+        var event = Item(kind: .event, title: "Review", status: .open)
+        event.startsAt = now.addingTimeInterval(3600)
+        let normal = try require(PlannedReminder.make(event, space: "phone", options: .init(), now: now))
+        try check(normal.fireAt == now.addingTimeInterval(1800))
+        let resumed = try require(PlannedReminder.make(event, space: "phone", options: .init(), now: now.addingTimeInterval(2400)))
+        try check(resumed.identifier == normal.identifier && resumed.fireAt == event.startsAt)
+        var options = ItemReminderOptions(); options.channel = .alarm
+        let alarm = try require(PlannedReminder.make(event, space: "phone", options: options, now: now))
+        try check(alarm.identifier != normal.identifier && alarm.alarmID != normal.alarmID)
+        try check(PlannedReminder.make(event, space: "other", options: options, now: now)?.alarmID != alarm.alarmID)
+        event.status = .cancelled
+        try check(PlannedReminder.make(event, space: "phone", options: options, now: now) == nil)
+
+        var todo = Item(kind: .todo, title: "Check files", status: .open)
+        todo.dueAt = now.addingTimeInterval(-30)
+        let scheduled = try require(PlannedReminder.snoozed(todo, occurrence: try require(todo.dueAt), options: .init(), now: now))
+        let snooze = try require(PlannedReminder.make(todo, space: "phone", options: scheduled, now: now))
+        try check(snooze.fireAt == now.addingTimeInterval(15 * 60))
+        try check(todo.dueAt == now.addingTimeInterval(-30))
+        let oldDue = try require(todo.dueAt)
+        todo.dueAt = now.addingTimeInterval(3600)
+        try check(PlannedReminder.snoozed(todo, occurrence: oldDue, options: scheduled, now: now) == nil)
+        try check(PlannedReminder.make(todo, space: "phone", options: scheduled, now: now)?.fireAt == todo.dueAt)
+        todo.status = .done
+        try check(PlannedReminder.make(todo, space: "phone", options: scheduled, now: now) == nil)
+    }
+
+    static func testAgendaNeverClobbersAnExternalEdit() throws {
+        var todo = Item(kind: .todo, title: "Original", status: .open)
+        let before = try require(AppleAgendaItem.project(todo))
+        try check(AgendaDecision.next(wasTracked: false, expected: nil, actual: nil, desired: before, extrasUnchanged: false) == .create)
+        let item = todo
+        var workspace = LocalState(workspace: WorkspaceFiles.phoneID)
+        try workspace.applyOnPhone(.init(.create, for: item))
+        todo = try require(workspace.items.first)
+        todo.title = "Edited"
+        try workspace.editOnPhone(todo)
+        let update = try require(workspace.items.first)
+        try check(update.title == "Edited" && update.id == item.id && workspace.pending.isEmpty)
+        let after = try require(AppleAgendaItem.project(update))
+        try check(AgendaDecision.next(wasTracked: true, expected: before, actual: before, desired: after, extrasUnchanged: true) == .update)
+        try check(AgendaDecision.next(wasTracked: true, expected: before, actual: before, desired: nil, extrasUnchanged: true) == .remove)
+        try check(AgendaDecision.next(wasTracked: true, expected: before, actual: after, desired: nil, extrasUnchanged: true) == .review)
+        try check(AgendaDecision.next(wasTracked: true, expected: before, actual: before, desired: after, extrasUnchanged: false) == .review)
+        try check(AgendaDecision.next(wasTracked: true, expected: nil, actual: nil, desired: after, extrasUnchanged: true) == .review)
     }
 }

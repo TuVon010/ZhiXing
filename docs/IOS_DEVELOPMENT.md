@@ -1,6 +1,6 @@
 # 知行 iOS 和同步服务：开发与联调
 
-原生 SwiftUI App 的部署目标是 **iOS 17+**。打开默认进入「今天」和本机空间，五个入口是今天、邮件、日历、检索、设置。可以先在 [交互原型](design/ios-agenda-preview.html) 看产品设计；原型中的知行账号、共享选择和苹果系统联动是后续设计。最终范围见[已确认的产品方案](releases/ios-sync-v1/PRODUCT_REVIEW_DRAFT.md)。
+原生 SwiftUI App 的部署目标是 **iOS 17+**。打开默认进入「今天」和本机空间，五个入口是今天、邮件、日历、检索、设置。可以先在 [交互原型](design/ios-agenda-preview.html) 看产品设计；原型中的知行账号和共享范围选择是后续设计。最终范围见[已确认的产品方案](releases/ios-sync-v1/PRODUCT_REVIEW_DRAFT.md)。
 
 ## 在这台 Mac 上启动
 
@@ -25,11 +25,18 @@ open ios/ZhiXing.xcodeproj
 
 1. 进入 **设置 → 添加邮箱**。选择 QQ、163 或通用 IMAP。QQ 和 163 会预填服务器；通用邮箱使用服务商提供的 IMAP/SMTP 主机名和端口。需要服务商已开启 IMAP，通常要填客户端授权码。用「保存配置」可以先存参数；「验证授权并收信」会验证并保存授权码，然后收取邮件。
 2. 当前支持直接 TLS（常见 IMAP 993、SMTP 465），还不支持 STARTTLS 或 OAuth 登录。SMTP 按钮只认证，不发信。每次手动读取最近 20 封的邮件头和有限的 MIME 数据；仅保留设备可解析的正文短摘录，不改变服务端已读状态，不渲染 HTML、不加载外部图片、不提取附件。有些邮件只能显示邮件头。保存的是本机缓存，可离线检索，不是整个邮箱或服务端全文归档。
-3. 在 **邮件** 执行优先级排序或按时间看、标记优先级和「需要回复」。邮件详情可登记「等待对方回复」。填对方邮箱时，同邮箱、同线程中来自该人且晚于关联邮件的新来信可标为「待核实」；拒绝的一封不会再提示。只有用户确认收到才结案，可调整检查时间或复制催办草稿。
+3. 在 **邮件** 执行优先级排序或按时间看、标记优先级和「需要回复」。邮件详情可用这封邮件新建待办、日程或「等待对方回复」，在事项详情可回原邮件。本机事项可编辑标题与时间，日程可编辑地点。填对方邮箱时，同邮箱、同线程中来自该人且晚于关联邮件的新来信可标为「待核实」；拒绝的一封不会再提示。只有用户确认收到才结案，可调整检查时间或复制催办草稿。
 4. **检索** 支持主题、发件人与正文摘录的关键词检索，多个词用空格分开，主题命中优先。无需模型。到 **设置 → 模型 API** 配置兼容 Chat Completions 的 HTTPS Base URL、模型名与 API Key。测试连接只发送固定测试文本。实际问答先选最多 5 封邮件，确认后发送问题和所选证据；点击引用可回原邮件。手机会校验引文，但回答仍需结合原信判断。邮件的模型感知同样需要手动确认，预览后可采用或自行标记。邮箱凭证和 API Key 分开存设备钥匙串，调整服务地址时不会把旧凭证发给新地址。
-5. **设置 → 通知与提醒** 开启本机通知。待办截止、邮件跟进按检查时间；未来日程默认提前 30 分钟，若设置时已过提前时点则在开始时提醒。完成、取消或改期会更新计划。通知目前没有系统闹钟或苹果日历、提醒事项联动；这些是下一阶段的真机功能。
+5. **设置 → 通知与系统联动** 可开启普通通知。待办和邮件跟进默认按设定时间提醒；日程默认提前 30 分钟，若设置时已过提前时点则在开始时提醒。
 
-实现上，`ios/Sources/SyncCore/PhoneWorkspace.swift` 负责本机事项与跟进状态，`MailMIME.swift` / `MailConnection.swift` 处理 IMAP 与摘录，`MailAssistant.swift` 管模型请求和引用验证。`AppModel.swift` 管设备存储、工作区切换和通知；SwiftUI 页面按事项、邮件和设置拆分。模型、邮箱、同步是三条独立网络路径。
+## 苹果日历、提醒事项与一次性闹钟
+
+- **自动写入**：在本机空间的 **设置 → 通知与系统联动** 分别开启苹果日历或苹果提醒事项。授权完整访问后，确认目标账户；如有本机账户，默认优先选本机。也可手动选择系统中可写的 CalDAV 账户（例如 iCloud），它是否在其他设备同步由该账户决定。功能不要求知行账号或服务器。
+- **写入范围**：每种类型在所选账户下有独立的「知行」日历或清单。开启时默认不批量写旧事项，可挑选已有事项，或在详情里单独加入。日程写入标题、时间和地点，未指定结束时间时只写一个时间点；待办和回复跟进写入标题、期限与完成状态。系统联动不会附上邮件内容。普通通知和闹铃在锁屏使用通用标题。
+- **更新规则**：知行改期会更新同一条系统记录；完成待办或确认收到回复会更新对应系统提醒事项。取消时只移除仍由知行管理的对应记录。系统中改过或删掉的记录会提示核对，不会覆盖或重建，也不会把你的系统改动反向导入。暂停联动保留已有系统记录；重新开启可挑选暂停期间新建的事项。新安装遇到已有同名容器时会要求先核对，避免自动建重。
+- **提醒方式**：打开有时间的本机事项 → **提醒方式**，可选普通通知、关闭，或在 iOS 26 及更新版本选系统闹钟。日程可选开始时或提前 10、30、60 分钟。选择系统闹钟才申请闹钟权限，同一时点使用一种提醒；排定失败且普通通知已获授权时会提示降级。普通通知点开直达事项；待办和跟进的通知菜单或到期后的事项详情可选「15 分钟后提醒」，截止时间不变。改期、完成和取消会撤下对应的旧提醒。
+
+实现上，`DevicePlanning.swift` 负责提醒时间、系统写入字段和冲突判断，`AppleAgendaBridge.swift` 负责按关联 ID 写入 EventKit，`DeviceReminderCenter.swift` 管理 UserNotifications 和 AlarmKit。邮件解析、模型调用与同步服务仍是三条独立路径，系统联动目前只读取本机空间。
 
 ## 用合成工作区联调同步服务
 
@@ -71,8 +78,22 @@ bash scripts/check-ios-sync.sh
 .venv/bin/python -m pytest -q tests/test_phone_sync.py
 ```
 
-Swift 检查覆盖独立缓存、事项重启恢复、MIME 纯文本/HTML 摘录、关键词排序、回复核实与拒绝、模型引用验证。启动合成同步服务后，可使用 `ZHIXING_CHECK_URL=http://127.0.0.1:8765 ZHIXING_CHECK_KEYS=.local/sync/demo/keys.json bash scripts/check-ios-sync.sh` 验证 Swift 的 HTTP 配对、快照、增量和撤销。
+Swift 检查覆盖独立缓存、MIME 解析、关键词排序、回复核实、模型引用、普通提醒计划与苹果联动的外部改动保护。需要测试 Swift 的联调配对、快照、增量和撤销时，启动合成同步服务，再运行 `ZHIXING_CHECK_URL=http://127.0.0.1:8765 ZHIXING_CHECK_KEYS=.local/sync/demo/keys.json bash scripts/check-ios-sync.sh`。
 
-2026 年 11 月 26 日，`ZhiXingUITests` 在 iPhone 17 Pro 模拟器通过两个用例：免配对使用及重启恢复；TLS 收信、关键词定位、模型问答和原文引用。测试模型验证只有被选中的一封被发送。测试会在模拟器中新建合成记录；建议单独建一台 `ZhiXing QA` 模拟器，避免与自己日常调试的数据混用。普通运行会跳过需要回环服务器的用例。回环合成测试说明见 [Loopback 测试](../ios/Checks/Loopback/README.md)。
+iPhone 17 Pro 模拟器覆盖免配对使用及重启恢复、合成 TLS 收信和带原文依据问答；系统测试还会直接读取模拟器的 EventKit 存储，验证只写选中项、同 ID 更新、重启复用、取消、完成、暂停与外部编辑保护。请用专用的 `ZhiXing QA` 模拟器。回环环境见 [Loopback 测试](../ios/Checks/Loopback/README.md)。
 
-真机上用你自己选的测试邮箱和模型验证服务商兼容性、授权撤回及到点提醒。下一阶段接苹果日历、提醒事项和 iOS 26 闹钟，随后才是正式知行账号、按范围恢复跨端数据，以及 Agent/RAG 评测与部署。容器配置在 `sync_service/compose.yaml`；上线前需补 PostgreSQL 集成、备份恢复、账户权限和运维验收。
+系统测试请先在专用模拟器安装知行。把下面的 `QA_SIM` 填成 `xcrun simctl list devices available` 中专用设备的 ID：
+
+```bash
+QA_SIM='专用模拟器 UDID'
+xcrun simctl privacy "$QA_SIM" grant calendar app.zhixing.mobile
+xcrun simctl privacy "$QA_SIM" grant reminders app.zhixing.mobile
+TEST_RUNNER_ZHIXING_SYSTEM_TEST=1 xcodebuild test \
+  -project ios/ZhiXing.xcodeproj -scheme ZhiXing \
+  -destination "id=$QA_SIM" -parallel-testing-enabled NO \
+  -only-testing:ZhiXingDeviceTests
+```
+
+`LocalWorkspaceTests/testConfigureDeviceAgenda` 可跑设置和普通通知授权流程；`LocalWorkspaceTests/testConfigureAndCancelAlarm` 可跑单条事项的闹钟授权和设置。普通通知和闹钟的排程测试分别通过 `TEST_RUNNER_ZHIXING_ALERT_TEST=1` 和 `TEST_RUNNER_ZHIXING_ALARM_TEST=1` 开启，先在专用模拟器的 App 里允许相应权限。不要在个人设备上运行这些用例，测试会调度合成提醒。
+
+下一步真机验收：测试邮箱及模型、拒绝后到系统设置恢复权限、锁屏点击跳转及稍后提醒、专注模式下的闹钟到点和取消。正式知行账号、跨端写入和生产部署暂缓；服务保持本机开发联调形态。

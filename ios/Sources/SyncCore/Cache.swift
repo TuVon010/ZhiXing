@@ -7,6 +7,7 @@ public struct LocalState: Codable {
     public var items: [Item] = []
     public var clips: [Clip] = []
     public var phoneInbox: [Clip]?
+    var deviceReminders: [String: ItemReminderOptions]?
     var rejectedReplies: [String: [String]]?
     private var mailboxCache: [MailboxConfig]?
     public var mailboxes: [MailboxConfig] { mailboxCache ?? [] }
