@@ -63,7 +63,7 @@ struct SettingsView: View {
                 }.accessibilityIdentifier("settings.cloud")
             }
         }.navigationTitle("设置")
-            .sheet(isPresented: $editingMailbox) { MailboxEditor(existing: mailbox) }
+            .sheet(isPresented: $editingMailbox) { MailboxEditor(existing: mailbox, policy: model.mailPolicy(mailbox)) }
     }
 }
 
@@ -164,7 +164,7 @@ private struct ModelSettingsView: View {
         feedback = nil; issue = nil
         do {
             try model.saveModel(profile, entered: key.trimmingCharacters(in: .whitespacesAndNewlines))
-            key = ""; feedback = "已保存。邮件问答和感知需要在页面中手动发起。"
+            key = ""; feedback = "已保存。可到邮箱设置开启自动感知。"
         } catch { issue = error.localizedDescription }
     }
     private func test() {
@@ -183,6 +183,7 @@ private struct MailboxEditor: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var config: MailboxConfig
+    @State private var policy: PhoneMailPolicy
     @State private var imapPort: String
     @State private var smtpPort: String
     @State private var issue: String?
@@ -193,9 +194,10 @@ private struct MailboxEditor: View {
     @State private var action: ManagementAction = .disconnect
     private enum ManagementAction { case disconnect, remove, share }
 
-    init(existing: MailboxConfig?) {
+    init(existing: MailboxConfig?, policy: PhoneMailPolicy) {
         let value = existing ?? .init()
         _config = State(initialValue: value)
+        _policy = State(initialValue: policy)
         _imapPort = State(initialValue: String(value.imapPort))
         _smtpPort = State(initialValue: String(value.smtpPort))
     }
@@ -204,8 +206,15 @@ private struct MailboxEditor: View {
         var value = config; value.imapPort = incoming; value.smtpPort = outgoing
         return try? value.validated()
     }
-    private var saved: Bool { draft.map { model.state.mailboxes.contains($0) } == true }
-    private var authorized: Bool { saved && model.hasMailCredential(config) }
+    private var configSaved: Bool { draft.map { model.state.mailboxes.contains($0) } == true }
+    private var saved: Bool { configSaved && (model.isCloud || policy == model.mailPolicy(config)) }
+    private var authorized: Bool { configSaved && model.hasMailCredential(config) }
+    private var savedPolicy: PhoneMailPolicy? { model.isCloud ? nil : policy }
+    private var autoPerception: Binding<Bool> {
+        Binding(get: { policy.perceptionModel != nil }, set: { enabled in
+            policy.perceptionModel = enabled ? model.modelProfile : nil
+        })
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -228,6 +237,7 @@ private struct MailboxEditor: View {
                     TextField("端口", text: $smtpPort)
                     Picker("加密", selection: $config.smtpTls) { ForEach(MailTLS.allCases, id: \.self) { Text($0.label).tag($0) } }
                 }.disabled(saving)
+                if !model.isCloud { mailDateSettings }
                 Section("连接状态") {
                     if authorized { Label("本机已授权", systemImage: "checkmark.shield") }
                     Button(saving ? "正在处理…" : authorized && password.isEmpty ? "收取最新邮件" : "验证授权并收信") { connect() }
@@ -235,7 +245,7 @@ private struct MailboxEditor: View {
                         .accessibilityIdentifier("mailbox.connect")
                     if let feedback { Text(feedback).font(.footnote).foregroundStyle(.secondary) }
                     if let issue { Text(issue).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("mailbox.error") }
-                    if saved {
+                    if configSaved {
                         Button("测试发件连接（不发信）") { connect(smtp: true) }
                             .disabled(saving || model.busy || config.smtpTls != .tls || (!authorized && password.isEmpty))
                         if model.isCloud && !model.localInbox(config).isEmpty { Button("共享最近 20 封邮件头…") { confirm(.share) }.disabled(saving || model.busy) }
@@ -244,10 +254,13 @@ private struct MailboxEditor: View {
                         }
                         if !model.isCloud { Button("删除此邮箱…", role: .destructive) { confirm(.remove) }.disabled(saving || model.busy) }
                     }
-                    Text("当前连接支持直接 TLS。每次读取最近 20 封邮件的主题和短摘录。\(model.isCloud ? "此空间的服务器配置会同步。" : "邮件保存在本机空间。")")
+                    Text(model.isCloud
+                         ? "支持直接 TLS。本机最多读取最近 20 封作为预览；此空间的服务器配置会同步。"
+                         : "支持直接 TLS。邮箱授权码和下载的邮件摘录保存在这台设备。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-            }.navigationTitle(config.id == nil ? "添加邮箱" : "编辑邮箱").navigationBarTitleDisplayModeIfAvailable()
+            }.scrollDismissesKeyboard(.immediately)
+                .navigationTitle(config.id == nil ? "添加邮箱" : "编辑邮箱").navigationBarTitleDisplayModeIfAvailable()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(config.id == nil ? "取消" : "完成") { dismiss() }.disabled(saving) }
                     ToolbarItem(placement: .confirmationAction) {
@@ -262,6 +275,49 @@ private struct MailboxEditor: View {
                 }
         }
     }
+    @ViewBuilder private var mailDateSettings: some View {
+        Section("导入范围") {
+            DatePicker("导入起始日", selection: $policy.importFrom, in: ...Date.now, displayedComponents: .date)
+                .accessibilityIdentifier("mailbox.importFrom")
+            if let id = config.id, model.state.phoneMailCheckpoint(id)?.hasMore == true {
+                Label("还有历史邮件，保持打开会继续导入", systemImage: "clock.arrow.circlepath")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Text("从所选日期到最新。授权后打开知行会自动收信，历史邮件分批补齐。改晚日期保留已经导入的邮件。")
+                .font(.footnote).foregroundStyle(.secondary)
+        }.disabled(saving)
+        Section("邮件自动感知") {
+            Toggle("自动感知", isOn: autoPerception)
+                .disabled(!model.hasModelKey && policy.perceptionModel == nil)
+                .accessibilityIdentifier("mailbox.autoPerception")
+            if policy.perceptionModel != nil {
+                DatePicker("感知起始日", selection: $policy.perceptionFrom, in: ...Date.now, displayedComponents: .date)
+                    .accessibilityIdentifier("mailbox.perceptionFrom")
+                if let profile = model.modelProfile, model.hasModelKey {
+                    if policy.perceptionModel != profile {
+                        Button("使用当前模型继续感知") { policy.perceptionModel = profile }
+                    }
+                    if saved, let id = config.id, let issue = model.automaticMailIssues[id] {
+                        Text(issue).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if policy.perceptionModel == profile, let host = profile.endpoint.host {
+                        Text("保存后，从起始日到最新的已导入邮件会按需把主题、发件人和正文摘录发送给 \(host) 分析。每小时最多 \(PhoneMailPolicy.requestsPerHour) 封，已有结果和手动标记会保留。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Text("模型配置已更改，自动感知已暂停。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text("请先在「设置 → 模型 API」配置可用模型。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            } else {
+                Text(model.hasModelKey ? "开启后可单独选择要分析的历史日期。" : "配置模型 API 后即可在此开启。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }.disabled(saving)
+    }
+
     private var managementTitle: String {
         switch action {
         case .disconnect: "移除本机授权与邮件缓存？"
@@ -293,7 +349,14 @@ private struct MailboxEditor: View {
         saving = true; issue = nil; feedback = nil
         Task {
             defer { saving = false }
-            do { config = try await model.saveMailbox(draft); feedback = model.isCloud ? "配置已同步。" : "配置已保存在本机。" }
+            do {
+                config = try await model.saveMailbox(draft, policy: savedPolicy)
+                feedback = model.isCloud ? "配置已同步。" : "配置已保存在本机。"
+                if !model.isCloud, model.hasMailCredential(config), let id = config.id {
+                    policy = model.mailPolicy(config)
+                    await model.fetchConnectedMail(only: id)
+                }
+            }
             catch { show(error) }
         }
     }
@@ -305,10 +368,13 @@ private struct MailboxEditor: View {
         Task {
             defer { saving = false }
             do {
-                if needsSave { config = try await model.saveMailbox(draft) }
+                if needsSave {
+                    config = try await model.saveMailbox(draft, policy: savedPolicy)
+                    if !model.isCloud { policy = model.mailPolicy(config) }
+                }
                 let count = try await model.connectMailbox(config, entered: secret, read: !smtp, smtp: smtp)
                 if !smtp { password = "" }
-                feedback = smtp ? "发件连接正常，未发出邮件。" : "已授权，本次读取 \(count) 封邮件。"
+                feedback = smtp ? "发件连接正常，未发出邮件。" : "已授权，本批读取 \(count) 封邮件。"
             } catch { show(error) }
         }
     }

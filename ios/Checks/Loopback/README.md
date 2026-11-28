@@ -1,6 +1,6 @@
 # iPhone 回环收信与问答检查
 
-只用合成邮件与固定的测试输入。此目录的 Python 脚本在 `127.0.0.1:11993` 和 `127.0.0.1:18443` 提供临时 IMAP/TLS 和模型 HTTPS 服务。模型断言只收到测试选中的一封邮件。为运行此用例，请在本机新建一台专用于测试的 iPhone 模拟器，不要在真机或日常调试的模拟器上添加下列测试根证书。
+只用合成邮件与固定的测试输入。此目录的 Python 脚本在 `127.0.0.1:11993` 和 `127.0.0.1:18443` 提供临时 IMAP/TLS 和模型 HTTPS 服务。检索问答断言只发送用户选中的邮件；自动感知断言只发送感知日期内的邮件，并验证筛选导入日期、跨批补齐历史和自动落结果。为运行此用例，请在本机新建一台专用于测试的 iPhone 模拟器，不要在真机或日常调试的模拟器上添加下列测试根证书。
 
 从项目根目录执行。把 `QA_SIM` 填为 `xcrun simctl list devices available` 给出的测试模拟器 ID：
 
@@ -25,7 +25,8 @@ python3 ios/Checks/Loopback/servers.py --cert .local/ios-fixture/cert.pem --key 
 TEST_RUNNER_ZHIXING_LOOPBACK=1 xcodebuild test \
   -project ios/ZhiXing.xcodeproj -scheme ZhiXing \
   -destination "id=$QA_SIM" -parallel-testing-enabled NO \
-  -only-testing:ZhiXingUITests/LocalWorkspaceTests/testSyntheticInboxAndGroundedAnswer
+  -only-testing:ZhiXingUITests/LocalWorkspaceTests/testSyntheticInboxAndGroundedAnswer \
+  -only-testing:ZhiXingUITests/LocalWorkspaceTests/testDatedHistoryAndAutomaticPerception
 ```
 
 用完停止 Python 服务。证书只为本次测试生成，留在 `.local/`。若不再需要该测试环境，可在 Simulator 中移除这台专用设备。模拟器成功表示应用、测试 IMAP 和测试模型的联动正常；不代表某个真实服务商已通过验收。

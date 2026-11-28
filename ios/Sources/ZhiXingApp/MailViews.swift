@@ -31,6 +31,13 @@ struct MailView: View {
                 Picker("排序方式", selection: $sort) { ForEach(Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 Toggle("只看需要行动", isOn: $actionOnly)
                 SyncStatus()
+                if model.hasPendingMailImport {
+                    Label("历史邮件正在分批导入", systemImage: "clock.arrow.circlepath")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if !model.isCloud && !model.analyzingMailIDs.isEmpty {
+                    ProgressView("正在感知邮件").font(.footnote)
+                }
             }
             Section("邮件列表") {
                 if values.isEmpty {
@@ -110,8 +117,12 @@ struct ClipDetail: View {
                         if let summary = clip.summary, !summary.isEmpty { Text("摘要：\(summary)") }
                         if let reason = clip.perceptionReason, !reason.isEmpty { Text("判断依据：\(reason)").foregroundStyle(.secondary) }
                         if clip.perceptionStatus == "corrected" { Label("已手动标记", systemImage: "checkmark.seal") }
+                        if clip.perceptionStatus == "auto_failed" {
+                            Text("自动感知未得到有依据的结果，可手动重试。").font(.footnote).foregroundStyle(.secondary)
+                        }
                         if model.hasModelKey && model.isDownloaded(clip) && !clip.excerpt.isEmpty {
-                            Button(analyzing ? "正在分析…" : "用模型分析这封邮件…") { confirmAnalysis = true }.disabled(analyzing)
+                            let working = analyzing || model.analyzingMailIDs.contains(clip.id)
+                            Button(working ? "正在分析…" : "用模型分析这封邮件…") { confirmAnalysis = true }.disabled(working)
                         }
                         if let proposal {
                             Text("建议：\(priorityLabel(proposal.priority)) · \(proposal.needsReply ? "需要回复" : "无需回复")")
@@ -151,7 +162,7 @@ struct ClipDetail: View {
         analyzing = true; issue = nil; proposal = nil
         Task {
             defer { analyzing = false }
-            do { proposal = try await model.assistant().assess(clip) }
+            do { proposal = try await model.analyzeManually(clip) }
             catch { issue = error.localizedDescription }
         }
     }

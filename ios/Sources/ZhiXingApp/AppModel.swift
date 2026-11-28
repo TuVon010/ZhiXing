@@ -65,6 +65,8 @@ private enum MailKeychain {
     @Published private(set) var busy = false
     @Published private(set) var devices: [Device] = []
     @Published private(set) var modelProfile: ModelProfile?
+    @Published private(set) var analyzingMailIDs = Set<String>()
+    @Published private(set) var automaticMailIssues: [String: String] = [:]
     #if os(iOS)
     let deviceReminders: DeviceReminderCenter
     let appleAgenda: AppleAgendaBridge
@@ -78,6 +80,11 @@ private enum MailKeychain {
     private var storeIssue: String?
     private var notificationPass = false
     private var notificationRequested = false
+    private var mailInForeground = false
+    private var lastPhoneMailCheck: [String: Date] = [:]
+    private var automaticMailTask: Task<Void, Never>?
+    private var importRetryAfter: [String: Date] = [:]
+    private var analysisRetryAfter: [String: Date] = [:]
     private static let profilePreference = "mailAssistantProfile"
     private static let spacePreference = "showCloudWorkspace"
 
@@ -102,6 +109,9 @@ private enum MailKeychain {
         try WorkspaceFiles.load(cacheURL(pair), workspace: pair?.session.workspace ?? WorkspaceFiles.phoneID)
     }
     private func activate(cloud: Bool) {
+        automaticMailTask?.cancel()
+        lastPhoneMailCheck.removeAll()
+        importRetryAfter.removeAll(); analysisRetryAfter.removeAll(); automaticMailIssues.removeAll()
         isCloud = cloud && paired != nil
         UserDefaults.standard.set(isCloud, forKey: Self.spacePreference)
         conflict = nil; stopped = nil; message = nil
@@ -115,7 +125,7 @@ private enum MailKeychain {
     func switchWorkspace(cloud: Bool) {
         guard !busy, isCloud != cloud, !cloud || paired != nil else { return }
         activate(cloud: cloud)
-        Task { await refresh() }
+        Task { await refreshForeground() }
     }
     var visible: [Item] { state.visibleItems.filter { $0.status != .cancelled } }
     func pending(_ id: String) -> Bool { state.pending.contains { $0.itemId == id } }
@@ -133,35 +143,102 @@ private enum MailKeychain {
     }
     var hasConnectedMailbox: Bool { state.mailboxes.contains { hasMailCredential($0) } }
 
+    func mailPolicy(_ config: MailboxConfig?) -> PhoneMailPolicy {
+        state.phoneMailPolicy(config?.id) ?? .init()
+    }
+
+    func setMailForeground(_ active: Bool) {
+        mailInForeground = active
+        if !active { automaticMailTask?.cancel() }
+    }
+
+    func refreshForeground() async {
+        await refresh()
+        if mailInForeground, !isCloud { await fetchConnectedMail(automatic: true) }
+    }
+
+    func pollForegroundMail() async {
+        await fetchConnectedMail(automatic: true, onlyDue: true)
+    }
+
+    var hasPendingMailImport: Bool {
+        !isCloud && state.mailboxes.contains { config in
+            config.id.map { state.phoneMailCheckpoint($0)?.hasMore == true } == true
+        }
+    }
+
     func connectMailbox(_ config: MailboxConfig, entered: String, read: Bool, smtp: Bool) async throws -> Int {
-        guard !busy, state.mailboxes.contains(config), let mailbox = config.id else { throw PhoneWorkspaceError.invalidMailbox }
+        guard !busy, state.mailboxes.contains(config), config.id != nil else { throw PhoneWorkspaceError.invalidMailbox }
         guard let password = entered.isEmpty ? mailKey(config) : entered else { throw MailConnectionError.invalidCredentials }
         busy = true; defer { busy = false }
         if smtp { try await MailConnection.testSMTP(config: config, password: password); return 0 }
-        let incoming = try await MailConnection.fetchInbox(config: config, password: password, read: read)
-        if !entered.isEmpty { try MailKeychain.secret(config, pair: activePair).write(Data(entered.utf8)) }
-        if read {
-            var next = state; next.mergePhoneInbox(incoming, mailbox: mailbox); try save(next)
-            await updateNotifications()
+        if !read {
+            _ = try await MailConnection.fetchInbox(config: config, password: password, read: false)
+            if !entered.isEmpty { try MailKeychain.secret(config, pair: activePair).write(Data(entered.utf8)) }
+            return 0
         }
-        return incoming.count
-    }
-    func fetchConnectedMail() async {
-        guard !busy else { return }
-        let entries = state.mailboxes.compactMap { config in mailKey(config).map { (config, $0) } }
-        guard !entries.isEmpty else { return }
-        busy = true; message = nil; defer { busy = false }
-        var failures: [String] = []
-        for (config, password) in entries {
-            guard !Task.isCancelled, let id = config.id else { break }
-            do {
-                let incoming = try await MailConnection.fetchInbox(config: config, password: password, read: true)
-                var next = state; next.mergePhoneInbox(incoming, mailbox: id); try save(next)
-            } catch { failures.append("\(config.address)：\(error.localizedDescription)") }
-        }
-        if !failures.isEmpty { message = failures.joined(separator: "\n") }
+        let count = try await receiveMail(config, password: password, remember: !entered.isEmpty)
         await updateNotifications()
+        requestAutomaticPerception()
+        return count
     }
+
+    private func receiveMail(_ config: MailboxConfig, password: String, remember: Bool = false) async throws -> Int {
+        guard let mailbox = config.id else { throw PhoneWorkspaceError.invalidMailbox }
+        if isCloud {
+            let incoming = try await MailConnection.fetchInbox(config: config, password: password, read: true)
+            try Task.checkCancellation()
+            if remember { try MailKeychain.secret(config, pair: activePair).write(Data(password.utf8)) }
+            var next = state; next.mergePhoneInbox(incoming, mailbox: mailbox); try save(next)
+            return incoming.count
+        }
+        let policy = mailPolicy(config)
+        let previous = state.phoneMailCheckpoint(mailbox)
+        let batch = try await MailConnection.importInbox(config: config, password: password, startsAt: policy.importFrom, checkpoint: previous)
+        try Task.checkCancellation()
+        if remember { try MailKeychain.secret(config, pair: activePair).write(Data(password.utf8)) }
+        if previous != batch.checkpoint || !batch.messages.isEmpty || state.phoneMailPolicy(mailbox) == nil {
+            var next = state
+            if next.phoneMailPolicy(mailbox) == nil { try next.setPhoneMailPolicy(policy, mailbox: mailbox) }
+            next.applyPhoneImport(batch, mailbox: mailbox)
+            try save(next)
+        }
+        lastPhoneMailCheck[mailbox] = .now
+        importRetryAfter[mailbox] = nil
+        return batch.messages.count
+    }
+
+    func fetchConnectedMail(automatic: Bool = false, only mailbox: String? = nil, onlyDue: Bool = false) async {
+        guard !busy, storeIssue == nil, !Task.isCancelled, !automatic || (mailInForeground && !isCloud) else { return }
+        let now = Date.now
+        let entries = state.mailboxes.compactMap { config -> (MailboxConfig, String)? in
+            guard let id = config.id, mailbox == nil || mailbox == id,
+                  !automatic || (importRetryAfter[id] ?? .distantPast) <= now,
+                  !onlyDue || state.phoneMailCheckpoint(id)?.hasMore == true || (lastPhoneMailCheck[id] ?? .distantPast).addingTimeInterval(60) <= now,
+                  let password = mailKey(config) else { return nil }
+            return (config, password)
+        }
+        if !entries.isEmpty {
+            busy = true
+            defer { busy = false }
+            var failures: [String] = []
+            for (config, password) in entries {
+                guard !Task.isCancelled, let id = config.id else { break }
+                do { _ = try await receiveMail(config, password: password) }
+                catch {
+                    guard !Task.isCancelled else { break }
+                    importRetryAfter[id] = .now.addingTimeInterval(60)
+                    failures.append("\(config.address)：\(error.localizedDescription)")
+                }
+            }
+            if !Task.isCancelled {
+                message = failures.isEmpty ? nil : failures.joined(separator: "\n")
+                await updateNotifications()
+            }
+        }
+        if !Task.isCancelled { requestAutomaticPerception() }
+    }
+
     func disconnectMailbox(_ config: MailboxConfig, removeAccount: Bool = false) throws {
         guard !busy, state.mailboxes.contains(config) else { throw PhoneWorkspaceError.invalidMailbox }
         var next = state
@@ -169,6 +246,10 @@ private enum MailKeychain {
         else { next.removeInbox(mailbox: config.id) }
         try MailKeychain.secret(config, pair: activePair).remove()
         try save(next)
+        if let id = config.id {
+            lastPhoneMailCheck[id] = nil
+            importRetryAfter[id] = nil; analysisRetryAfter[id] = nil; automaticMailIssues[id] = nil
+        }
         Task { await updateNotifications() }
     }
     func shareHeaders(_ config: MailboxConfig) async throws {
@@ -292,7 +373,7 @@ private enum MailKeychain {
         catch { message = error.localizedDescription }
     }
 
-    func saveMailbox(_ config: MailboxConfig) async throws -> MailboxConfig {
+    func saveMailbox(_ config: MailboxConfig, policy: PhoneMailPolicy? = nil) async throws -> MailboxConfig {
         guard !busy else { throw URLError(.resourceUnavailable) }
         let old = state.mailboxes.first { $0.id == config.id }
         var next: LocalState
@@ -305,7 +386,15 @@ private enum MailKeychain {
             next.updateMailbox(saved)
             try save(next)
         } else {
-            next = state; saved = try next.configurePhoneMailbox(config); try save(next)
+            next = state; saved = try next.configurePhoneMailbox(config)
+            if var policy, let id = saved.id {
+                policy.importFrom = Calendar.current.startOfDay(for: policy.importFrom)
+                policy.perceptionFrom = Calendar.current.startOfDay(for: policy.perceptionFrom)
+                try next.setPhoneMailPolicy(policy, mailbox: id)
+                lastPhoneMailCheck[id] = nil
+                importRetryAfter[id] = nil; analysisRetryAfter[id] = nil; automaticMailIssues[id] = nil
+            }
+            try save(next)
         }
         if let old {
             let previous = MailKeychain.secret(old, pair: activePair)
@@ -364,12 +453,16 @@ private enum MailKeychain {
         let previous = modelProfile
         UserDefaults.standard.set(data, forKey: Self.profilePreference)
         modelProfile = profile
+        if previous != profile { automaticMailTask?.cancel() }
+        analysisRetryAfter.removeAll(); automaticMailIssues.removeAll()
         if let previous, previous.endpoint != profile.endpoint { try? modelSecret(previous).remove() }
     }
     func removeModel() throws {
         if let modelProfile { try modelSecret(modelProfile).remove() }
         UserDefaults.standard.removeObject(forKey: Self.profilePreference)
         modelProfile = nil
+        automaticMailTask?.cancel()
+        analysisRetryAfter.removeAll(); automaticMailIssues.removeAll()
     }
     func testModel(_ profile: ModelProfile, entered: String) async throws {
         guard let key = entered.isEmpty ? secret(for: profile) : entered else { throw MailAssistantError.missingKey }
@@ -378,6 +471,62 @@ private enum MailKeychain {
     func assistant() throws -> MailAssistant {
         guard let profile = modelProfile, let key = secret(for: profile) else { throw MailAssistantError.missingKey }
         return MailAssistant(profile: profile, key: key)
+    }
+
+    func analyzeManually(_ clip: Clip) async throws -> MailAssessment {
+        try await assessMail(clip, using: assistant())
+    }
+
+    private func assessMail(_ clip: Clip, using assistant: MailAssistant) async throws -> MailAssessment {
+        guard analyzingMailIDs.insert(clip.id).inserted else { throw MailAssistantError.analysisInProgress }
+        defer { analyzingMailIDs.remove(clip.id) }
+        return try await assistant.assess(clip)
+    }
+
+    private func requestAutomaticPerception() {
+        guard mailInForeground, !isCloud, automaticMailTask == nil, hasModelKey else { return }
+        automaticMailTask = Task { [weak self] in
+            guard let self else { return }
+            defer { self.automaticMailTask = nil }
+            await self.runAutomaticPerception()
+        }
+    }
+
+    private func runAutomaticPerception() async {
+        guard let profile = modelProfile, let assistant = try? assistant() else { return }
+        for config in state.mailboxes {
+            guard let id = config.id, hasMailCredential(config), (analysisRetryAfter[id] ?? .distantPast) <= .now,
+                  state.automaticPerceptionRequestsLeft(id) > 0 else { continue }
+            let candidates = state.pendingAutomaticPerception(mailbox: id, profile: profile)
+                .filter { !analyzingMailIDs.contains($0.id) }.prefix(4)
+            for source in candidates {
+                guard mailInForeground, !isCloud, !Task.isCancelled, modelProfile == profile else { return }
+                guard state.mailboxes.contains(where: { $0.id == id && hasMailCredential($0) }),
+                      let current = state.phoneInbox?.first(where: { $0.id == source.id }),
+                      !analyzingMailIDs.contains(current.id), state.automaticPerceptionEligible(current, profile: profile) else { continue }
+                do {
+                    // Reserve before each request so failures, relaunches and cancelled calls also count.
+                    var reserved = state
+                    guard reserved.reserveAutomaticPerception(id) else { break }
+                    try save(reserved)
+                    let assessment: MailAssessment?
+                    do { assessment = try await assessMail(current, using: assistant) }
+                    catch MailAssistantError.unsupportedEvidence { assessment = nil }
+                    catch MailAssistantError.invalidResponse { assessment = nil }
+                    try Task.checkCancellation()
+                    guard mailInForeground, !isCloud, modelProfile == profile else { return }
+                    var next = state
+                    try next.applyAutomaticPerception(assessment, for: current, profile: profile)
+                    try save(next)
+                    automaticMailIssues[id] = nil
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    analysisRetryAfter[id] = .now.addingTimeInterval(300)
+                    automaticMailIssues[id] = "自动感知暂缓：\(error.localizedDescription)"
+                    break
+                }
+            }
+        }
     }
 
     #if os(iOS)

@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 public enum PhoneWorkspaceError: LocalizedError {
-    case invalidItem, changedItem, invalidMailbox, duplicateMailbox, wrongWorkspace, unavailableMail
+    case invalidItem, changedItem, invalidMailbox, duplicateMailbox, wrongWorkspace, unavailableMail, invalidMailRange
 
     public var errorDescription: String? {
         switch self {
@@ -12,6 +12,7 @@ public enum PhoneWorkspaceError: LocalizedError {
         case .duplicateMailbox: "这个邮箱已经添加，请从账号列表进入。"
         case .wrongWorkspace: "本机资料与当前工作区不匹配。"
         case .unavailableMail: "这封邮件目前不在缓存中。"
+        case .invalidMailRange: "导入或感知的起始日期不能晚于今天。"
         }
     }
 }
@@ -34,6 +35,19 @@ public struct WorkspaceFiles {
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             return LocalState(workspace: workspace)
         }
+    }
+}
+
+public struct PhoneMailPolicy: Codable, Equatable {
+    public var importFrom: Date
+    public var perceptionFrom: Date
+    public var perceptionModel: ModelProfile?
+    public static let requestsPerHour = 20
+
+    public init(now: Date = .now, calendar: Calendar = .current) {
+        let today = calendar.startOfDay(for: now)
+        importFrom = calendar.date(byAdding: .day, value: -29, to: today) ?? today
+        perceptionFrom = today
     }
 }
 
@@ -151,10 +165,15 @@ extension LocalState {
         guard isPhone, config.id != nil, mailboxes.contains(config) else { throw PhoneWorkspaceError.invalidMailbox }
         deleteMailbox(id: config.id)
         removeInbox(mailbox: config.id)
+        if let id = config.id {
+            phoneMailPolicies?[id] = nil
+            phoneMailRequests?[id] = nil
+        }
     }
 
     public mutating func removeInbox(mailbox: String?) {
         phoneInbox?.removeAll { $0.mailboxId == mailbox }
+        if let mailbox { phoneMailCheckpoints?[mailbox] = nil }
         // A vanished candidate is not evidence of completion. Keep the follow-up open.
         if isPhone {
             let available = Set((phoneInbox ?? []).map(\.id))
@@ -183,9 +202,68 @@ extension LocalState {
         let pinned = Set(items.flatMap { [$0.sourceId, $0.candidateId].compactMap { $0 } })
         let ordered = merged.values.sorted { $0.receivedAt == $1.receivedAt ? $0.id < $1.id : $0.receivedAt > $1.receivedAt }
         phoneInbox = old.filter { $0.mailboxId != mailbox } + ordered.enumerated().compactMap { offset, message in
-            offset < 200 || pinned.contains(message.id) ? message : nil
+            isPhone || offset < 200 || pinned.contains(message.id) ? message : nil
         }
         if isPhone { detectReplies() }
+    }
+
+    public func phoneMailPolicy(_ mailbox: String?) -> PhoneMailPolicy? {
+        mailbox.flatMap { phoneMailPolicies?[$0] }
+    }
+
+    public mutating func setPhoneMailPolicy(_ policy: PhoneMailPolicy, mailbox: String, now: Date = .now) throws {
+        guard isPhone, mailboxes.contains(where: { $0.id == mailbox }) else { throw PhoneWorkspaceError.invalidMailbox }
+        guard policy.importFrom <= now, policy.perceptionFrom <= now else { throw PhoneWorkspaceError.invalidMailRange }
+        if phoneMailPolicies?[mailbox]?.importFrom != policy.importFrom { phoneMailCheckpoints?[mailbox] = nil }
+        if phoneMailPolicies == nil { phoneMailPolicies = [:] }
+        phoneMailPolicies?[mailbox] = policy
+    }
+
+    public func phoneMailCheckpoint(_ mailbox: String) -> MailImportCheckpoint? { phoneMailCheckpoints?[mailbox] }
+
+    public mutating func applyPhoneImport(_ batch: MailImportBatch, mailbox: String) {
+        if !batch.messages.isEmpty { mergePhoneInbox(batch.messages, mailbox: mailbox) }
+        if phoneMailCheckpoints == nil { phoneMailCheckpoints = [:] }
+        phoneMailCheckpoints?[mailbox] = batch.checkpoint
+    }
+
+    public func automaticPerceptionEligible(_ clip: Clip, profile: ModelProfile, now: Date = .now) -> Bool {
+        guard isPhone, let policy = phoneMailPolicies?[clip.mailboxId], policy.perceptionModel == profile else { return false }
+        return clip.receivedAt >= policy.perceptionFrom && clip.receivedAt <= now &&
+            (clip.perceptionStatus == nil || clip.perceptionStatus == "unprocessed") &&
+            clip.priority == nil && !clip.excerpt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    public func pendingAutomaticPerception(mailbox: String, profile: ModelProfile, now: Date = .now) -> [Clip] {
+        (phoneInbox ?? []).filter { $0.mailboxId == mailbox && automaticPerceptionEligible($0, profile: profile, now: now) }
+            .sorted { $0.receivedAt == $1.receivedAt ? $0.id < $1.id : $0.receivedAt > $1.receivedAt }
+    }
+
+    public func automaticPerceptionRequestsLeft(_ mailbox: String, now: Date = .now) -> Int {
+        max(0, PhoneMailPolicy.requestsPerHour - automaticPerceptionRequests(mailbox, now: now).count)
+    }
+
+    private func automaticPerceptionRequests(_ mailbox: String, now: Date) -> [Date] {
+        (phoneMailRequests?[mailbox] ?? []).filter { $0 > now.addingTimeInterval(-3600) }
+    }
+
+    public mutating func reserveAutomaticPerception(_ mailbox: String, now: Date = .now) -> Bool {
+        guard isPhone else { return false }
+        let recent = automaticPerceptionRequests(mailbox, now: now)
+        guard recent.count < PhoneMailPolicy.requestsPerHour else { return false }
+        if phoneMailRequests == nil { phoneMailRequests = [:] }
+        phoneMailRequests?[mailbox] = recent + [now]
+        return true
+    }
+
+    public mutating func applyAutomaticPerception(_ assessment: MailAssessment?, for source: Clip, profile: ModelProfile) throws {
+        guard let index = phoneInbox?.firstIndex(where: { $0.id == source.id }), let current = phoneInbox?[index],
+              current.excerpt == source.excerpt, automaticPerceptionEligible(current, profile: profile) else { return }
+        if let assessment {
+            try editPhonePerception(id: source.id, priority: assessment.priority, needsReply: assessment.needsReply, proposal: assessment)
+        } else {
+            phoneInbox?[index].perceptionStatus = "auto_failed"
+        }
     }
 
     public mutating func editPhonePerception(id: String, priority: MailPriority, needsReply: Bool, proposal: MailAssessment? = nil) throws {

@@ -67,9 +67,14 @@ private final class NotificationDelegate: NSObject, UIApplicationDelegate, UNUse
     var body: some Scene {
         WindowGroup {
             Root().environmentObject(model)
-                .task { await model.refresh() }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await model.refresh() } }
+                .task(id: scenePhase) {
+                    model.setMailForeground(scenePhase == .active)
+                    guard scenePhase == .active else { return }
+                    await model.refreshForeground()
+                    while !Task.isCancelled {
+                        do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                        await model.pollForegroundMail()
+                    }
                 }
         }
     }

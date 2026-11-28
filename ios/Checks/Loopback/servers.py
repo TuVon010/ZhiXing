@@ -1,7 +1,9 @@
 """Synthetic IMAP and Chat Completions servers, for a disposable iOS simulator only."""
 import argparse
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 import socketserver
 import ssl
 import threading
@@ -17,33 +19,63 @@ def message(subject, mid, body):
 MAIL = [message('Unrelated invoice', 'invoice', 'UNSELECTED_FIXTURE_CANARY'),
         message('Project review slot', 'review', 'The review starts at 15:30 in Room A.')]
 
+
+def inbox(automatic):
+    now = datetime.now().astimezone().replace(microsecond=0)
+    if not automatic:
+        return {1: (now - timedelta(days=5), MAIL[0]), 2: (now, MAIL[1])}
+    items = {
+        1: (now - timedelta(days=45), message('Outside import window', 'outside', 'OUTSIDE_IMPORT_CANARY')),
+        2: (now - timedelta(days=10), message('History second page', 'history', 'OUTSIDE_PERCEPTION_CANARY')),
+    }
+    for uid in range(3, 25):
+        items[uid] = (now - timedelta(days=9), message(f'Archived fixture {uid}', f'archive-{uid}', 'OUTSIDE_PERCEPTION_CANARY'))
+    items[101] = (now, message('Auto latest review', 'auto-review', 'Confirm the review slot by 15:30.'))
+    return items
+
+
 class IMAP(socketserver.StreamRequestHandler):
     def reply(self, text):
         self.wfile.write(text.encode() if isinstance(text, str) else text)
         self.wfile.flush()
 
+    def fetch(self, tag, requested, messages):
+        for uid in requested:
+            if uid not in messages:
+                continue
+            stamp, data = messages[uid]
+            seq = list(messages).index(uid) + 1
+            self.reply(f'* {seq} FETCH (BODY[]<0> {{{len(data)}}}\r\n')
+            self.reply(data)
+            # Leave UID and INTERNALDATE after the literal to exercise the response parser.
+            flags = r'\Seen' if seq == 1 else ''
+            self.reply(f' UID {uid} FLAGS ({flags}) INTERNALDATE "{stamp:%d-%b-%Y %H:%M:%S %z}")\r\n')
+        self.reply(f'{tag} OK fetched\r\n')
+        print(f"Served bounded previews for {len(requested)} fixture UID(s).", flush=True)
+
     def handle(self):
         self.request.settimeout(10)
         self.reply('* OK synthetic IMAP ready\r\n')
-        authenticated = False
+        messages = None
         for line in self.rfile:
             tag, _, command = line.decode().strip().partition(' ')
             if command == 'CAPABILITY':
                 self.reply(f'* CAPABILITY IMAP4rev1\r\n{tag} OK capability\r\n')
             elif command.startswith('LOGIN "probe-') and command.endswith('@example.com" "fixture-password"'):
-                authenticated = True
+                messages = inbox(command.startswith('LOGIN "probe-auto-'))
                 self.reply(f'{tag} OK authenticated\r\n')
-            elif authenticated and command == 'EXAMINE INBOX':
-                self.reply(f'* 2 EXISTS\r\n* OK [UIDVALIDITY 91] fixture\r\n{tag} OK [READ-ONLY] examined\r\n')
-            elif authenticated and command == 'FETCH 1:2 (UID FLAGS INTERNALDATE BODY.PEEK[]<0.24576>)':
-                for seq, data in enumerate(MAIL, start=1):
-                    self.reply(f'* {seq} FETCH (BODY[]<0> {{{len(data)}}}\r\n')
-                    self.reply(data)
-                    # Metadata can appear after a literal in a real IMAP response.
-                    flags = '\\Seen' if seq == 1 else ''
-                    self.reply(f' UID {seq} FLAGS ({flags}) INTERNALDATE "{seq}-Jul-2026 12:00:00 +0000")\r\n')
-                self.reply(f'{tag} OK fetched\r\n')
-                print("Served bounded preview for two fixture emails.", flush=True)
+            elif messages is not None and command == 'EXAMINE INBOX':
+                self.reply(f'* {len(messages)} EXISTS\r\n* OK [UIDVALIDITY 91] fixture\r\n{tag} OK [READ-ONLY] examined\r\n')
+            elif messages is not None and (match := re.fullmatch(r'UID SEARCH UID (\d+):(\d+) SINCE ([a-zA-Z0-9-]+)', command)):
+                start = datetime.strptime(match[3], '%d-%b-%Y').date()
+                matches = [str(uid) for uid, (stamp, _) in messages.items() if int(match[1]) <= uid <= int(match[2]) and stamp.date() >= start]
+                self.reply(f"* SEARCH{' ' + ' '.join(matches) if matches else ''}\r\n{tag} OK search\r\n")
+            elif messages is not None and (match := re.fullmatch(r'UID FETCH (\d+(?:,\d+)*) \(UID FLAGS INTERNALDATE BODY\.PEEK\[\]<0\.24576>\)', command)):
+                requested = list(map(int, match[1].split(',')))
+                assert len(requested) <= 20
+                self.fetch(tag, requested, messages)
+            elif messages is not None and command == 'FETCH 1:2 (UID FLAGS INTERNALDATE BODY.PEEK[]<0.24576>)':
+                self.fetch(tag, list(messages)[:2], messages)
             else:
                 self.reply(f'{tag} NO unsupported fixture request\r\n')
                 break
@@ -66,8 +98,16 @@ class Model(BaseHTTPRequestHandler):
             if user == 'Synthetic connection check. No email data.':
                 result = 'OK'
                 print("Received synthetic connection check.", flush=True)
+            elif 'mail' not in (packet := json.loads(user)):
+                allowed = packet['subject'] == 'Auto latest review' and packet['excerpt'].strip() == 'Confirm the review slot by 15:30.'
+                if not allowed:
+                    print("Rejected automatic assessment outside the expected range.", flush=True)
+                    raise ValueError
+                print("Received automatic perception for the expected recent email.", flush=True)
+                result = json.dumps({'priority': 'high', 'needsReply': True, 'category': 'Review', 'summary': 'Review confirmation needed',
+                                     'quote': 'Confirm the review slot by 15:30.'})
             else:
-                mail = json.loads(user)['mail']
+                mail = packet['mail']
                 assert len(mail) == 1 and mail[0]['subject'] == 'Project review slot'
                 assert 'The review starts at 15:30' in mail[0]['excerpt']
                 assert 'UNSELECTED_FIXTURE_CANARY' not in user

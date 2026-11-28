@@ -12,6 +12,7 @@ struct CheckFailed: Error { let line: Int }
         try testMimeAndKeywordSearch()
         try testFollowUpRequiresConfirmationAndRemembersRejection()
         try testAssistantOnlyAcceptsEvidenceInSelectedMail()
+        try testIndependentMailRangesAndAutomaticPerception()
         try testDeviceReminderTimesAndSnooze()
         try testAgendaNeverClobbersAnExternalEdit()
         if let keys = ProcessInfo.processInfo.environment["ZHIXING_CHECK_KEYS"],
@@ -169,6 +170,60 @@ extension SyncCoreChecks {
         try check(profile.endpoint.path == "/v1/chat/completions")
         try check((try? ModelProfile(baseURL: "https://model.example.com/v1?token=example", model: "test")) == nil)
         try check((try? ModelProfile(baseURL: "http://model.example.com", model: "test")) == nil)
+    }
+
+    static func testIndependentMailRangesAndAutomaticPerception() throws {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let now = start.addingTimeInterval(3_600)
+        let profile = try ModelProfile(baseURL: "https://model.example.com/v1", model: "fixture")
+        let other = try ModelProfile(baseURL: "https://other.example.com/v1", model: "fixture")
+        var config = MailboxConfig()
+        config.address = "qa@example.com"; config.imapHost = "imap.example.com"; config.smtpHost = "smtp.example.com"
+        var state = LocalState(workspace: WorkspaceFiles.phoneID)
+        let id = try require(state.configurePhoneMailbox(config).id)
+        let before = clip("before", mailbox: id, excerpt: "Earlier but imported", time: start.timeIntervalSince1970 - 1)
+        let edge = clip("edge", mailbox: id, excerpt: "Review by 11:00", time: start.timeIntervalSince1970)
+        let latest = clip("latest", mailbox: id, excerpt: "Reply needed", time: now.timeIntervalSince1970)
+        let header = clip("header", mailbox: id, time: now.timeIntervalSince1970)
+        let future = clip("future", mailbox: id, excerpt: "Incorrect server clock", time: now.timeIntervalSince1970 + 1)
+        var policy = PhoneMailPolicy(now: now)
+        policy.importFrom = start.addingTimeInterval(-86_400)
+        policy.perceptionFrom = start
+        try state.setPhoneMailPolicy(policy, mailbox: id, now: now)
+        let checkpoint = MailImportCheckpoint(startsAt: policy.importFrom, uidValidity: "7", hasMore: true)
+        let history = (1...210).map { clip("history-\($0)", mailbox: id, time: before.receivedAt.timeIntervalSince1970) }
+        state.applyPhoneImport(.init(messages: [before, edge, latest, header, future] + history, checkpoint: checkpoint), mailbox: id)
+        try check(state.mail.count == 215)
+        try check(state.pendingAutomaticPerception(mailbox: id, profile: profile, now: now).isEmpty)
+
+        policy.perceptionModel = profile
+        try state.setPhoneMailPolicy(policy, mailbox: id, now: now)
+        try check(state.phoneMailCheckpoint(id) == checkpoint)
+        try check(state.pendingAutomaticPerception(mailbox: id, profile: profile, now: now).map(\.id) == ["latest", "edge"])
+        try check(state.pendingAutomaticPerception(mailbox: id, profile: other, now: now).isEmpty)
+        let result = try MailAssistant.validateAssessment(
+            #"{"priority":"high","needsReply":true,"category":"工作","summary":"Review today","quote":"Review by 11:00"}"#,
+            source: .init(edge)
+        )
+        try state.editPhonePerception(id: latest.id, priority: .low, needsReply: false)
+        try state.applyAutomaticPerception(result, for: latest, profile: profile)
+        try state.applyAutomaticPerception(result, for: edge, profile: profile)
+        state.mergePhoneInbox([edge, latest], mailbox: id)
+        try check(state.mail.first(where: { $0.id == latest.id })?.priority == .low)
+        try check(state.mail.first(where: { $0.id == edge.id })?.perceptionStatus == "device")
+        try check(state.pendingAutomaticPerception(mailbox: id, profile: profile, now: now).isEmpty)
+
+        for _ in 0..<PhoneMailPolicy.requestsPerHour { try check(state.reserveAutomaticPerception(id, now: now)) }
+        let bytes = try Wire.encoder().encode(state)
+        var restored = try Wire.decoder().decode(LocalState.self, from: bytes)
+        try check(restored.phoneMailPolicy(id) == policy && restored.phoneMailCheckpoint(id) == checkpoint)
+        try check(!restored.reserveAutomaticPerception(id, now: now.addingTimeInterval(3_599)))
+        try check(restored.reserveAutomaticPerception(id, now: now.addingTimeInterval(3_601)))
+        policy.importFrom = policy.importFrom.addingTimeInterval(-86_400)
+        policy.perceptionFrom = before.receivedAt
+        try restored.setPhoneMailPolicy(policy, mailbox: id, now: now)
+        try check(restored.phoneMailCheckpoint(id) == nil)
+        try check(restored.pendingAutomaticPerception(mailbox: id, profile: profile, now: now).map(\.id) == ["before"])
     }
 
     private static func require<T>(_ value: T?, line: Int = #line) throws -> T {

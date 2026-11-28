@@ -21,12 +21,13 @@ public struct ModelProfile: Codable, Equatable {
 }
 
 public enum MailAssistantError: LocalizedError {
-    case invalidProfile, missingKey, noSources, invalidQuestion, unauthorized, rejected(Int), redirect, network, invalidResponse, unsupportedEvidence
+    case invalidProfile, missingKey, noSources, invalidQuestion, unauthorized, rejected(Int), redirect, network, invalidResponse, unsupportedEvidence, analysisInProgress
 
     public var errorDescription: String? {
         switch self {
         case .invalidProfile: "请填写兼容 Chat Completions 的 HTTPS 地址和模型名。"
         case .missingKey: "请配置此模型服务的 API Key。"
+        case .analysisInProgress: "这封邮件正在分析，请稍候。"
         case .noSources: "请先选中最多 5 封作为依据的邮件。"
         case .invalidQuestion: "请输入 1 到 500 字的问题。"
         case .unauthorized: "模型服务未接受 API Key，请检查授权和模型权限。"
