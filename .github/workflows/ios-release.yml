@@ -1,0 +1,65 @@
+name: Publish iOS IPA
+
+on:
+  push:
+    tags: ['ios-v*']
+
+permissions: {}
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build unsigned iPhone IPA
+        run: |
+          xcodebuild -version
+          bash scripts/package-ios-ipa.sh "${GITHUB_REF_NAME#ios-v}" "$RUNNER_TEMP/ios-dist"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-ipa
+          path: ${{ runner.temp }}/ios-dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-ipa
+          path: ios-dist
+      - name: Publish the GitHub prerelease
+        working-directory: ios-dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version=${GITHUB_REF_NAME#ios-v}
+          ipa="ZhiXing-iOS-${version}-unsigned.ipa"
+          sha256sum -c "${ipa}.sha256"
+          guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/IOS_WINDOWS_SIDELOAD.md"
+          cat > release-notes.md <<NOTES
+          iOS 17 或以上。包含知行本机邮件、按日期导入和自动感知、待办、日历与提醒。
+
+          下载下方 Assets 中的 **${ipa}**。这是未签名的 iPhone 安装包。Windows 用户可以用 AltServer 和 AltStore Classic，登录自己的 Apple 账号签名并安装，无需 Mac。免费 Apple 账号的签名有效期为 7 天。
+
+          [Windows 安装、续签和数据迁移说明]($guide)
+
+          同目录的 .sha256 文件用于校验下载。源码版本：\`$GITHUB_SHA\`。
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$ipa" "${ipa}.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "知行 iOS v${version}（Windows 侧载版）" --notes-file release-notes.md

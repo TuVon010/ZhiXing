@@ -2,6 +2,8 @@
 
 原生 SwiftUI App 的部署目标是 **iOS 17+**。打开默认进入「今天」和本机空间，五个入口是今天、邮件、日历、检索、设置。可以先在 [交互原型](design/ios-agenda-preview.html) 看产品设计；原型中的知行账号和共享范围选择是后续设计。最终范围见[已确认的产品方案](releases/ios-sync-v1/PRODUCT_REVIEW_DRAFT.md)。
 
+在 Windows 上给真机安装已发布版本，见[下载、侧载和续签说明](IOS_WINDOWS_SIDELOAD.md)。
+
 ## 在这台 Mac 上启动
 
 2026 年 11 月 26 日已用 **Xcode 26.4（17E192）** 和 **iOS 26.4（23E244）** 的 iPhone 17 Pro 模拟器构建并启动，设备模拟运行时已安装。
