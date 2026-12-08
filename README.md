@@ -2,6 +2,8 @@
 
 本地运行的个人邮件 Agent：将多个邮箱中的往来信息整理成可追溯的回答、待办、日程和回复草稿，经用户最终确认后发送，并提供执行 Trace 与费用记录。
 
+[邮件问答评测与优化](docs/RAG_ANSWER_EVALUATION.md) · [RAG 检索排序实验](docs/RAG_RANKING_EXPERIMENT.md)
+
 现已开始开发 iPhone 原生 App。首期支持免登录配置邮箱和自选模型、关键词检索、待办、日程及邮件跟进；同步服务可另行配对联调。
 
 [原生 iOS 开发指南](docs/IOS_DEVELOPMENT.md) · [手机交互原型](docs/design/ios-agenda-preview.html) · [系统架构图](docs/design/system-architecture.html) · [知行产品确认稿与开发进度](docs/releases/ios-sync-v1/PRODUCT_REVIEW_DRAFT.md)。
