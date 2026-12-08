@@ -57,6 +57,7 @@ def observed_prompt_tokens(calls: list[dict]) -> int:
 def compact_evidence(items: list[dict]) -> list[dict]:
     return [{
         "id": item.get("id"), "message_id": item.get("message_id"),
+        "thread_id": item.get("thread_id"),
         "subject": str(item.get("subject") or "")[:120],
         "sender": str(item.get("sender") or "")[:100],
         "received_at": item.get("received_at"),
