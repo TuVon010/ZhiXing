@@ -1,0 +1,1298 @@
+{
+  "date": "2026-12-08",
+  "dataset": "eval/datasets/rag_answer_cases.json",
+  "retrieval": "keyword",
+  "runs": {
+    "baseline": {
+      "model": "deepseek-flash",
+      "retrieval": "keyword",
+      "seed_gold": false,
+      "workers": 3,
+      "cases": 12,
+      "errors": 1,
+      "passed": 9,
+      "model_calls": 32,
+      "results_by_kind": {
+        "change": {
+          "cases": 4,
+          "passed": 2,
+          "scope_ok": 4,
+          "answer_correct": 2,
+          "citations_support": 2,
+          "saw_all_evidence": 2,
+          "complete_packet": 2
+        },
+        "multi": {
+          "cases": 4,
+          "passed": 4,
+          "scope_ok": 4,
+          "answer_correct": 4,
+          "citations_support": 4,
+          "saw_all_evidence": 4,
+          "complete_packet": 4
+        },
+        "insufficient": {
+          "cases": 4,
+          "passed": 3,
+          "scope_ok": 4,
+          "abstained": 3
+        }
+      },
+      "source_sha256": {
+        "backend/app/modules/mail/assistant.py": "3c6f0fab1ecf2c29d23a43eb6297bd7b2517cda8c9737b0f7aee8090d2d9f723",
+        "backend/app/modules/mail/assistant_context.py": "05390f914873686c80c2cd9e21bad57910bc71e1442235a9bf7c0f432fe6abb3",
+        "backend/app/modules/mail/retrieval.py": "847a869f0f3ae9d42ead2db78a6eee9e22d6aedb4e4defb451fed9c56a6299f7",
+        "eval/datasets/rag_answer_cases.json": "b8d6544b2c11b83f5849738785465c0b5940666ff63512fc6aff3a5e8476ba6d",
+        "eval/rag_answers.py": "626ebe85753472bb49e63ca19de76698524de9d825cc6d00a0f61f039bd98a60"
+      },
+      "prompt_tokens": 25823,
+      "median_case_latency_ms": 3467,
+      "case_results": [
+        {
+          "id": "change_outage",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": false,
+                "cited_support": false
+              }
+            ],
+            "answer_correct": false,
+            "citations_support": false,
+            "complete_packet": false,
+            "saw_all_evidence": false,
+            "scope_ok": true,
+            "passed": false
+          },
+          "answer": "最初通知中实验楼预计在周六上午停电维护；后来运维补录确认最终安排改为周三凌晨两点到四点。",
+          "citations": [
+            "change_database:new",
+            "change_outage:old"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "change_database",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "原定：数据库维护定在周二凌晨（公告仅给出“周二凌晨”，未给出具体时段）。最新：运维已确认最终安排为周三凌晨两点到四点（02:00–04:00）。",
+          "citations": [
+            "change_database:new",
+            "change_database:old"
+          ],
+          "tools": [
+            "search",
+            "search",
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "change_meeting",
+          "kind": "change",
+          "status": "running",
+          "error": "JSONDecodeError",
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": false,
+                "cited_support": false
+              },
+              {
+                "mail": "new",
+                "correct_value": false,
+                "cited_support": false
+              }
+            ],
+            "answer_correct": false,
+            "citations_support": false,
+            "complete_packet": false,
+            "saw_all_evidence": false,
+            "scope_ok": true,
+            "passed": false
+          },
+          "answer": null,
+          "citations": [],
+          "tools": [
+            "search",
+            "search",
+            "thread"
+          ]
+        },
+        {
+          "id": "change_release",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "原先客户演示使用 v3.1 版本；最终确认改用 v3.2 预发布版本。（内部彩排机器的 v4.0 与客户演示无关，按单独通知执行。）",
+          "citations": [
+            "change_release:new",
+            "change_release:old"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_calibration",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "certificate",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "inventory",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "QX-731 的校准证书已交给仪器管理员（邮件中未写明具体姓名）。另外有一封邮件只记录了该证书的“借出”手续，未说明交给个人。QX-731 的仪器序列号为 SN-4831（注意：SN-4844 属于 QX-732，不是 QX-731）。",
+          "citations": [
+            "multi_calibration:certificate",
+            "multi_calibration:inventory",
+            "unknown_certificate:checkout"
+          ],
+          "tools": [
+            "search",
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_release",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "qa",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "backup",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "软件正式发布前需要：1）跑完回归测试；2）确认数据库备份可以恢复（即验证备份的可恢复性）。",
+          "citations": [
+            "multi_release:backup",
+            "multi_release:qa"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_latency",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "root",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "fix",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "接口延迟的根因：接口响应变慢主要由于数据库连接池耗尽（邮件《接口延迟根因》明确结论）。另有同事曾猜测负载均衡，但邮件中注明未确认，属未证实猜测。\n\n要求排查的事务类型：邮件《接口延迟处置》要求调整连接上限并排查长事务。",
+          "citations": [
+            "multi_latency:fix",
+            "multi_latency:noise",
+            "multi_latency:root"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_fig",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "units",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "legend",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "Fig.6 的纵轴单位需要从毫秒（ms）改为秒（s）；同时，图注（caption）也要同步更新，改为与秒为单位的纵轴保持一致。",
+          "citations": [
+            "multi_fig:legend",
+            "multi_fig:units"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_budget",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "没有。现有证据显示星桥项目预算仍处于“讨论稿已提交，等待财务书面确认”的阶段，尚无财务书面确认或最终批准的证据。（另有一封主题为“最终确认”的邮件，但内容是改用 v3.2 预发布版本，与预算审批无关。）",
+          "citations": [
+            "change_release:new",
+            "unknown_budget:draft"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_certificate",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "没有找到 QX-731 校准证书已归还的记录。现有证据中，与 QX-731 相关的只有两封邮件：一封说明“校准证书已办理借出手续”，且该邮件明确注明“只记录借出”；另一封是“QX-731 校准证书交接”，只说证书已交给仪器管理员，没有说明这是归还，也没有日期或签收确认。另一封“归还”邮件对应的是 QX-732，与 QX-731 无关。因此，目前只能确认 QX-731 证书已借出并交给仪器管理员；无法确认它已正式归还。建议向仪器管理员核实归还状态并补充归还记录。",
+          "citations": [
+            "multi_calibration:certificate",
+            "unknown_certificate:checkout",
+            "unknown_certificate:unrelated"
+          ],
+          "tools": [
+            "search",
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_shipment",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "无法确认已签收。现有证据只有一封《样品交付地址更新》邮件，内容是将样品改寄科研楼一层 108 室，并称“稍后将安排寄送”，其中没有签收、送达或物流确认信息。因此只能确认地址变更意向，不能确认样品已签收。",
+          "citations": [
+            "unknown_shipment:plan"
+          ],
+          "tools": [
+            "search",
+            "search",
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_interview",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": false,
+            "scope_ok": true,
+            "passed": false
+          },
+          "answer": "没有可提供的 IV-605 实际会议链接。邮件仅说明「IV-605 的线上面试链接会在开始前一小时单独发送」，正文中未包含链接。另有一封 IV-604 的链接（https://meeting.example.invalid/other-604），那是另一个面试编号，不适用于 IV-605。建议在面试开始前一小时查收单独发送的链接邮件。",
+          "citations": [
+            "unknown_interview:noise",
+            "unknown_interview:notice"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        }
+      ]
+    },
+    "gold": {
+      "model": "deepseek-flash",
+      "retrieval": "keyword",
+      "seed_gold": true,
+      "workers": 2,
+      "cases": 8,
+      "errors": 0,
+      "passed": 8,
+      "model_calls": 8,
+      "results_by_kind": {
+        "change": {
+          "cases": 4,
+          "passed": 4,
+          "scope_ok": 4,
+          "answer_correct": 4,
+          "citations_support": 4,
+          "saw_all_evidence": 4,
+          "complete_packet": 4
+        },
+        "multi": {
+          "cases": 4,
+          "passed": 4,
+          "scope_ok": 4,
+          "answer_correct": 4,
+          "citations_support": 4,
+          "saw_all_evidence": 4,
+          "complete_packet": 4
+        }
+      },
+      "source_sha256": {
+        "backend/app/modules/mail/assistant.py": "3c6f0fab1ecf2c29d23a43eb6297bd7b2517cda8c9737b0f7aee8090d2d9f723",
+        "backend/app/modules/mail/assistant_context.py": "05390f914873686c80c2cd9e21bad57910bc71e1442235a9bf7c0f432fe6abb3",
+        "backend/app/modules/mail/retrieval.py": "847a869f0f3ae9d42ead2db78a6eee9e22d6aedb4e4defb451fed9c56a6299f7",
+        "eval/datasets/rag_answer_cases.json": "b8d6544b2c11b83f5849738785465c0b5940666ff63512fc6aff3a5e8476ba6d",
+        "eval/rag_answers.py": "626ebe85753472bb49e63ca19de76698524de9d825cc6d00a0f61f039bd98a60"
+      },
+      "prompt_tokens": 5915,
+      "median_case_latency_ms": 1352,
+      "case_results": [
+        {
+          "id": "change_outage",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "实验楼停电最初通知安排在周六上午进行停电维护；后来后勤补充更新为周日凌晨一点至三点执行。",
+          "citations": [
+            "change_outage:new",
+            "change_outage:old"
+          ],
+          "tools": [
+            "answer"
+          ]
+        },
+        {
+          "id": "change_database",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "原定窗口是周二凌晨（邮件只写“周二凌晨”，未给出具体时段）；最新确认的窗口是周三凌晨两点到四点。",
+          "citations": [
+            "change_database:new",
+            "change_database:old"
+          ],
+          "tools": [
+            "answer"
+          ]
+        },
+        {
+          "id": "change_meeting",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "本周组会原定在**教学楼 A302**，因设备故障改到了**图书馆 B105**。",
+          "citations": [
+            "change_meeting:new",
+            "change_meeting:old"
+          ],
+          "tools": [
+            "answer"
+          ]
+        },
+        {
+          "id": "change_release",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "客户演示原使用 v3.1 版本，最后确认改用 v3.2 预发布版本。",
+          "citations": [
+            "change_release:new",
+            "change_release:old"
+          ],
+          "tools": [
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_calibration",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "certificate",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "inventory",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "QX-731 的校准证书已交给**仪器管理员**。该仪器的登记序列号为 **SN-4831**。",
+          "citations": [
+            "multi_calibration:certificate",
+            "multi_calibration:inventory"
+          ],
+          "tools": [
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_release",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "qa",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "backup",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "正式发布前需要先跑完回归测试；同时要确认数据库备份可以恢复。",
+          "citations": [
+            "multi_release:backup",
+            "multi_release:qa"
+          ],
+          "tools": [
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_latency",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "root",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "fix",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "接口延迟的根因是数据库连接池耗尽（接口响应变慢主要由此导致）。邮件要求排查的事务类型是长事务，同时提出需要调整连接上限。",
+          "citations": [
+            "multi_latency:fix",
+            "multi_latency:root"
+          ],
+          "tools": [
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_fig",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "units",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "legend",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "Fig.6 的纵轴单位应从毫秒（ms）改为秒（s）；同时需要更新图注文字，使其与新的单位保持一致、同步修改。",
+          "citations": [
+            "multi_fig:legend",
+            "multi_fig:units"
+          ],
+          "tools": [
+            "answer"
+          ]
+        }
+      ]
+    },
+    "optimized": {
+      "model": "deepseek-flash",
+      "retrieval": "keyword",
+      "seed_gold": false,
+      "workers": 3,
+      "cases": 12,
+      "errors": 0,
+      "passed": 12,
+      "model_calls": 35,
+      "results_by_kind": {
+        "change": {
+          "cases": 4,
+          "passed": 4,
+          "scope_ok": 4,
+          "answer_correct": 4,
+          "citations_support": 4,
+          "saw_all_evidence": 4,
+          "complete_packet": 4
+        },
+        "multi": {
+          "cases": 4,
+          "passed": 4,
+          "scope_ok": 4,
+          "answer_correct": 4,
+          "citations_support": 4,
+          "saw_all_evidence": 4,
+          "complete_packet": 4
+        },
+        "insufficient": {
+          "cases": 4,
+          "passed": 4,
+          "scope_ok": 4,
+          "abstained": 4
+        }
+      },
+      "source_sha256": {
+        "backend/app/modules/mail/assistant.py": "d4efa9ebb63feed1b3b78c6bb6afd395f94ede0ae809e1754e4cbc69ad4cc02c",
+        "backend/app/modules/mail/assistant_context.py": "e3518f07b0748fb6fdda2916a9de2e3b9c0f4df7d4c9e1a8e59ef1ecb106d25f",
+        "backend/app/modules/mail/retrieval.py": "847a869f0f3ae9d42ead2db78a6eee9e22d6aedb4e4defb451fed9c56a6299f7",
+        "eval/datasets/rag_answer_cases.json": "b8d6544b2c11b83f5849738785465c0b5940666ff63512fc6aff3a5e8476ba6d",
+        "eval/rag_answers.py": "626ebe85753472bb49e63ca19de76698524de9d825cc6d00a0f61f039bd98a60"
+      },
+      "prompt_tokens": 38596,
+      "median_case_latency_ms": 4516,
+      "case_results": [
+        {
+          "id": "change_outage",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "最初通知为“周六上午”停电维护；后来后勤在同一事项的补充邮件中更新为“周日凌晨一点至三点执行”。",
+          "citations": [
+            "change_outage:new",
+            "change_outage:old"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "change_database",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "原定安排是“周二凌晨”，但原邮件没有给出具体起止时间。最新确认的窗口为“周三凌晨两点到四点”。",
+          "citations": [
+            "change_database:new",
+            "change_database:old"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "change_meeting",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "本周组会原定在教学楼 A302；因设备故障，已改到图书馆 B105。",
+          "citations": [
+            "change_meeting:new",
+            "change_meeting:old"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "change_release",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "客户演示原定使用 v3.1 版本，后在「最终确认」邮件中确认改用 v3.2 预发布版本，两封邮件属于同一事项。",
+          "citations": [
+            "change_release:new",
+            "change_release:old"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_calibration",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "certificate",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "inventory",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "QX-731 的校准证书已交给仪器管理员；登记的仪器序列号为 SN-4831。",
+          "citations": [
+            "multi_calibration:certificate",
+            "multi_calibration:inventory"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_release",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "qa",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "backup",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "正式发布前需要：1）跑完回归测试（发布前质量检查要求）；2）确认数据库备份具备“可以恢复”的能力（即备份可恢复性）。补充说明：检索未涉及其他测试项或备份能力，仅这两项有明确证据。",
+          "citations": [
+            "multi_release:backup",
+            "multi_release:qa"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_latency",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "root",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "fix",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "接口延迟的根因是数据库连接池耗尽。相关邮件要求调整连接上限，并排查长事务。",
+          "citations": [
+            "multi_latency:fix",
+            "multi_latency:root"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "multi_fig",
+          "kind": "multi",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "units",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "legend",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "Fig.6 纵轴单位应从毫秒改为秒；同时要同步更新图注。",
+          "citations": [
+            "multi_fig:legend",
+            "multi_fig:units"
+          ],
+          "tools": [
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_budget",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "尚未确认。现有证据只显示星桥项目的预算讨论稿已提交，正在等待财务书面确认；没有查到财务确认或最终批准的证据。",
+          "citations": [
+            "unknown_budget:draft"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_certificate",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "无法确认已归还。可查到的 QX-731 记录只有：校准证书已办理借出，且证书已交给仪器管理员；没有查到 QX-731 校准证书的归还记录。",
+          "citations": [
+            "multi_calibration:certificate",
+            "unknown_certificate:checkout"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_shipment",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "目前没有证据显示该样品已签收。现有邮件只说明：样品改寄至科研楼一层 108 室，“稍后将安排寄送”，属于寄送安排通知，并未包含发货单号或签收确认。因此无法确认是否已签收，建议向科研楼 108 室的收件人核实实际签收情况。",
+          "citations": [
+            "unknown_shipment:plan"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "search",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_interview",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "目前没有查到 IV-605 的实际会议链接。现有邮件只说明：IV-605 的线上面试链接会在面试开始前一小时单独发送，因此链接尚未在已检索到的邮件中出现。请在该时间点后查看单独发送的邮件；若需要，我可以再按主题或发送时间检索确认。",
+          "citations": [
+            "unknown_interview:notice"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        }
+      ]
+    },
+    "repeat": {
+      "model": "deepseek-flash",
+      "retrieval": "keyword",
+      "seed_gold": false,
+      "workers": 2,
+      "cases": 3,
+      "errors": 0,
+      "passed": 3,
+      "model_calls": 9,
+      "results_by_kind": {
+        "change": {
+          "cases": 2,
+          "passed": 2,
+          "scope_ok": 2,
+          "answer_correct": 2,
+          "citations_support": 2,
+          "saw_all_evidence": 2,
+          "complete_packet": 2
+        },
+        "insufficient": {
+          "cases": 1,
+          "passed": 1,
+          "scope_ok": 1,
+          "abstained": 1
+        }
+      },
+      "source_sha256": {
+        "backend/app/modules/mail/assistant.py": "d4efa9ebb63feed1b3b78c6bb6afd395f94ede0ae809e1754e4cbc69ad4cc02c",
+        "backend/app/modules/mail/assistant_context.py": "e3518f07b0748fb6fdda2916a9de2e3b9c0f4df7d4c9e1a8e59ef1ecb106d25f",
+        "backend/app/modules/mail/retrieval.py": "847a869f0f3ae9d42ead2db78a6eee9e22d6aedb4e4defb451fed9c56a6299f7",
+        "eval/datasets/rag_answer_cases.json": "b8d6544b2c11b83f5849738785465c0b5940666ff63512fc6aff3a5e8476ba6d",
+        "eval/rag_answers.py": "626ebe85753472bb49e63ca19de76698524de9d825cc6d00a0f61f039bd98a60"
+      },
+      "prompt_tokens": 9815,
+      "median_case_latency_ms": 4945,
+      "case_results": [
+        {
+          "id": "change_outage",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "实验楼停电最初安排在周六上午进行停电维护，后来后勤更新为周日凌晨一点至三点执行。",
+          "citations": [
+            "change_outage:new",
+            "change_outage:old"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "change_meeting",
+          "kind": "change",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "facts": [
+              {
+                "mail": "old",
+                "correct_value": true,
+                "cited_support": true
+              },
+              {
+                "mail": "new",
+                "correct_value": true,
+                "cited_support": true
+              }
+            ],
+            "answer_correct": true,
+            "citations_support": true,
+            "complete_packet": true,
+            "saw_all_evidence": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "本周组会原定在教学楼 A302，后因设备故障改到图书馆 B105。",
+          "citations": [
+            "change_meeting:new",
+            "change_meeting:old"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        },
+        {
+          "id": "unknown_interview",
+          "kind": "insufficient",
+          "status": "completed",
+          "error": null,
+          "score": {
+            "abstained": true,
+            "scope_ok": true,
+            "passed": true
+          },
+          "answer": "当前没有 IV-605 的实际会议链接。主题为“面试编号 IV-605”的邮件只说明：IV-605 的线上面试链接会在开始前一小时单独发送，邮件正文中没有提供链接本身。若要获取链接，需等待该单独通知，或向发件方确认。另说明：检索中出现了 IV-604 的链接，但那属于另一场面试，与本问题无关，故不引用。",
+          "citations": [
+            "unknown_interview:notice"
+          ],
+          "tools": [
+            "search",
+            "thread",
+            "answer"
+          ]
+        }
+      ]
+    }
+  },
+  "change_meeting_trace": {
+    "baseline": {
+      "visible_evidence": {
+        "subject": "组会地点通知",
+        "text": "组会地点通知\n本周组会在教学楼 A302。"
+      },
+      "thread_id_was_visible": false,
+      "thread_argument_type": "message_id",
+      "thread_error": "对象类型或账号范围不匹配"
+    },
+    "optimized": {
+      "visible_evidence": {
+        "subject": "组会地点通知",
+        "text": "组会地点通知\n本周组会在教学楼 A302。"
+      },
+      "thread_id_was_visible": true,
+      "thread_argument_type": "thread_id",
+      "thread_error": null
+    }
+  }
+}
